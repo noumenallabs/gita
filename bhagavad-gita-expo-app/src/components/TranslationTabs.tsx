@@ -79,14 +79,16 @@ const styles = StyleSheet.create({
   },
   tabActive: {
     backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: 'rgba(212,162,76,0.22)',
   },
   tabText: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.small,
+    fontFamily: fonts.ui,
+    fontSize: fontSize.ui,
     color: colors.textMuted,
   },
   tabTextActive: {
     color: colors.accent,
-    fontFamily: fonts.bodySemiBold,
+    fontFamily: fonts.uiSemiBold,
   },
 });
