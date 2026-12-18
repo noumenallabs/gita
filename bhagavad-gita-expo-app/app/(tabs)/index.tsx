@@ -9,13 +9,22 @@ import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { ChapterPill } from '../../src/components/ChapterPill';
+import { StreakBar } from '../../src/components/StreakBar';
+import { ContinueReadingCard } from '../../src/components/ContinueReadingCard';
 import { useChapters, useDailyVerse } from '../../src/hooks/useGitaData';
+import { useReadingProgress } from '../../src/hooks/useReadingProgress';
 
 export default function HomeScreen() {
   const router = useRouter();
   const { data: chapters, isLoading: chaptersLoading } = useChapters();
   const { data: dailyVerse, isLoading: verseLoading } = useDailyVerse();
+  const { streak, lastRead, chapterProgressMap } = useReadingProgress(chapters);
   const verse = dailyVerse?.verse;
+
+  const resumeChapter = lastRead
+    ? chapters?.find((c) => c.number === lastRead.chapter)
+    : undefined;
+  const resumeProgress = lastRead ? chapterProgressMap[lastRead.chapter] : undefined;
 
   return (
     <View style={styles.screen}>
@@ -26,8 +35,28 @@ export default function HomeScreen() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
+          {/* Daily Reading Streak */}
+          <Animated.View entering={FadeInDown.duration(350)}>
+            <StreakBar streak={streak} />
+          </Animated.View>
+
+          {/* Continue Reading Card (hidden when no reading history exists) */}
+          {lastRead && (
+            <Animated.View entering={FadeInDown.delay(60).duration(350)}>
+              <ContinueReadingCard
+                chapter={lastRead.chapter}
+                verse={lastRead.verse}
+                chapterName={resumeChapter?.translation || `Chapter ${lastRead.chapter}`}
+                versesRead={resumeProgress?.versesRead ?? 1}
+                totalVerses={resumeProgress?.totalVerses ?? resumeChapter?.verses ?? 1}
+                progressPercent={resumeProgress?.progressPercent ?? 0}
+                onPress={() => router.push(`/verse/${lastRead.chapter}-${lastRead.verse}`)}
+              />
+            </Animated.View>
+          )}
+
           {/* Daily Verse Card */}
-          <Animated.View entering={FadeInDown.delay(100).duration(400)}>
+          <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.cardWrap}>
             <View style={cardStyle({ glow: true })}>
               <View style={styles.cardContent}>
                 <View style={styles.cardHeader}>
@@ -76,16 +105,22 @@ export default function HomeScreen() {
             </View>
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chapterScroll}>
-              {chapters?.slice(0, 8).map((ch, i) => (
-                <Animated.View key={ch.number} entering={FadeInDown.delay(250 + i * 50).duration(400)}>
-                  <ChapterPill
-                    number={ch.number}
-                    name={ch.translation}
-                    verseCount={ch.verses}
-                    onPress={() => router.push(`/verse/${ch.number}-1`)}
-                  />
-                </Animated.View>
-              ))}
+              {chapters?.slice(0, 8).map((ch, i) => {
+                const progress = chapterProgressMap[ch.number];
+                const targetVerse = progress?.nextUnreadVerse ?? 1;
+                return (
+                  <Animated.View key={ch.number} entering={FadeInDown.delay(250 + i * 50).duration(400)}>
+                    <ChapterPill
+                      number={ch.number}
+                      name={ch.translation}
+                      verseCount={ch.verses}
+                      versesRead={progress?.versesRead ?? 0}
+                      progressPercent={progress?.progressPercent ?? 0}
+                      onPress={() => router.push(`/verse/${ch.number}-${targetVerse}`)}
+                    />
+                  </Animated.View>
+                );
+              })}
             </ScrollView>
           )}
         </ScrollView>
@@ -99,6 +134,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { flex: 1 },
   scrollContent: { paddingTop: spacing.lg, paddingBottom: 100 },
+  cardWrap: { paddingHorizontal: spacing.lg },
   cardContent: { padding: spacing.xl },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   cardLabel: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.caption, color: colors.textMuted, letterSpacing: 3 },

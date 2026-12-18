@@ -1,11 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserPreferences } from '../types';
+import {
+  EMPTY_READING_PROGRESS,
+  LocalReadingProgress,
+  makeVerseKey,
+  ReadVerseRecord,
+  toLocalDateKey,
+} from './readingProgress';
+
+export type { LastReadPosition, LocalReadingProgress, ReadVerseRecord } from './readingProgress';
 
 // Storage keys
 const STORAGE_KEYS = {
   FAVORITES: '@bhagavad_gita:favorites',
   USER_PREFERENCES: '@bhagavad_gita:user_preferences',
   APP_VERSION: '@bhagavad_gita:app_version',
+  READING_PROGRESS: '@bhagavad_gita:reading_progress',
 } as const;
 
 // Current app version for data migration
@@ -24,6 +34,229 @@ const DEFAULT_USER_PREFERENCES: UserPreferences = {
  * Storage service for managing app data persistence
  */
 export class StorageService {
+  private static progressWriteQueue: Promise<unknown> = Promise.resolve();
+
+  private static enqueueProgressWrite<T>(operation: () => Promise<T>): Promise<T> {
+    const next = this.progressWriteQueue.then(operation, operation);
+    this.progressWriteQueue = next.catch(() => undefined);
+    return next;
+  }
+
+  /**
+   * Load local reading progress from AsyncStorage.
+   * Never throws so reading progress never blocks verse rendering.
+   */
+  static async loadReadingProgress(): Promise<LocalReadingProgress> {
+    try {
+      const raw = await AsyncStorage.getItem(STORAGE_KEYS.READING_PROGRESS);
+      if (!raw) {
+        return { ...EMPTY_READING_PROGRESS, readVerses: {}, streakDates: [], pendingSync: [] };
+      }
+
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') {
+        return { ...EMPTY_READING_PROGRESS, readVerses: {}, streakDates: [], pendingSync: [] };
+      }
+
+      const readVerses: Record<string, ReadVerseRecord> = {};
+      if (parsed.readVerses && typeof parsed.readVerses === 'object') {
+        for (const [key, value] of Object.entries(parsed.readVerses)) {
+          const rec = value as Partial<ReadVerseRecord>;
+          if (
+            rec &&
+            typeof rec.chapter === 'number' &&
+            typeof rec.verse === 'number' &&
+            typeof rec.timestamp === 'string'
+          ) {
+            readVerses[key] = {
+              chapter: rec.chapter,
+              verse: rec.verse,
+              timestamp: rec.timestamp,
+            };
+          }
+        }
+      }
+
+      const lastRead =
+        parsed.lastRead &&
+        typeof parsed.lastRead.chapter === 'number' &&
+        typeof parsed.lastRead.verse === 'number' &&
+        typeof parsed.lastRead.timestamp === 'string'
+          ? {
+              chapter: parsed.lastRead.chapter,
+              verse: parsed.lastRead.verse,
+              timestamp: parsed.lastRead.timestamp,
+            }
+          : null;
+
+      const streakDates: string[] = Array.isArray(parsed.streakDates)
+        ? Array.from(
+            new Set<string>(parsed.streakDates.filter((d: unknown): d is string => typeof d === 'string'))
+          ).sort()
+        : [];
+
+      const pendingSync: string[] = Array.isArray(parsed.pendingSync)
+        ? Array.from(
+            new Set<string>(parsed.pendingSync.filter((k: unknown): k is string => typeof k === 'string'))
+          )
+        : [];
+
+      return {
+        readVerses,
+        lastRead,
+        streakDates,
+        pendingSync,
+      };
+    } catch (error) {
+      console.error('Error loading reading progress:', error);
+      return { ...EMPTY_READING_PROGRESS, readVerses: {}, streakDates: [], pendingSync: [] };
+    }
+  }
+
+  /**
+   * Save local reading progress to AsyncStorage without crashing callers.
+   */
+  static async saveReadingProgress(progress: LocalReadingProgress): Promise<void> {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEYS.READING_PROGRESS, JSON.stringify(progress));
+    } catch (error) {
+      console.error('Error saving reading progress:', error);
+    }
+  }
+
+  /**
+   * Record a viewed verse locally with chapter, verse, timestamp, last-read position,
+   * local streak date, and deduplicated pending sync queue entry.
+   */
+  static recordVerseRead(
+    chapter: number,
+    verse: number,
+    timestamp: string = new Date().toISOString()
+  ): Promise<LocalReadingProgress> {
+    return this.enqueueProgressWrite(async () => {
+      const current = await this.loadReadingProgress();
+      const key = makeVerseKey(chapter, verse);
+      const parsedDate = new Date(timestamp);
+      const dateKey = Number.isNaN(parsedDate.getTime())
+        ? toLocalDateKey(new Date())
+        : toLocalDateKey(parsedDate);
+
+      const streakDates = current.streakDates.includes(dateKey)
+        ? current.streakDates
+        : [...current.streakDates, dateKey].sort();
+
+      const pendingSync = current.pendingSync.includes(key)
+        ? current.pendingSync
+        : [...current.pendingSync, key];
+
+      const updated: LocalReadingProgress = {
+        readVerses: {
+          ...current.readVerses,
+          [key]: { chapter, verse, timestamp },
+        },
+        lastRead: { chapter, verse, timestamp },
+        streakDates,
+        pendingSync,
+      };
+
+      await this.saveReadingProgress(updated);
+      return updated;
+    });
+  }
+
+  /**
+   * Remove synced verse keys from the pending sync queue.
+   */
+  static markVersesSynced(verseKeys: string[]): Promise<LocalReadingProgress> {
+    return this.enqueueProgressWrite(async () => {
+      const current = await this.loadReadingProgress();
+      if (verseKeys.length === 0 || current.pendingSync.length === 0) {
+        return current;
+      }
+
+      const syncedSet = new Set(verseKeys);
+      const pendingSync = current.pendingSync.filter((key) => !syncedSet.has(key));
+      const updated: LocalReadingProgress = {
+        ...current,
+        pendingSync,
+      };
+
+      await this.saveReadingProgress(updated);
+      return updated;
+    });
+  }
+
+  /**
+   * Merge remote API verse progress into local storage without creating duplicates.
+   */
+  static mergeRemoteProgress(
+    remoteVerses: Array<{
+      chapter_number: number;
+      verse_number: number;
+      last_read_at?: string;
+      first_read_at?: string;
+    }>
+  ): Promise<LocalReadingProgress> {
+    return this.enqueueProgressWrite(async () => {
+      const current = await this.loadReadingProgress();
+      if (!Array.isArray(remoteVerses) || remoteVerses.length === 0) {
+        return current;
+      }
+
+      const readVerses = { ...current.readVerses };
+      const streakDateSet = new Set(current.streakDates);
+      let lastRead = current.lastRead;
+      let changed = false;
+
+      for (const item of remoteVerses) {
+        const key = makeVerseKey(item.chapter_number, item.verse_number);
+        const remoteTs = item.last_read_at || item.first_read_at || new Date().toISOString();
+        const existing = readVerses[key];
+
+        if (!existing || new Date(remoteTs).getTime() > new Date(existing.timestamp).getTime()) {
+          readVerses[key] = {
+            chapter: item.chapter_number,
+            verse: item.verse_number,
+            timestamp: remoteTs,
+          };
+          changed = true;
+        }
+
+        const remoteDate = new Date(remoteTs);
+        if (!Number.isNaN(remoteDate.getTime())) {
+          const dateKey = toLocalDateKey(remoteDate);
+          if (!streakDateSet.has(dateKey)) {
+            streakDateSet.add(dateKey);
+            changed = true;
+          }
+        }
+
+        if (!lastRead || new Date(remoteTs).getTime() > new Date(lastRead.timestamp).getTime()) {
+          lastRead = {
+            chapter: item.chapter_number,
+            verse: item.verse_number,
+            timestamp: remoteTs,
+          };
+          changed = true;
+        }
+      }
+
+      if (!changed) {
+        return current;
+      }
+
+      const updated: LocalReadingProgress = {
+        ...current,
+        readVerses,
+        lastRead,
+        streakDates: Array.from(streakDateSet).sort(),
+      };
+
+      await this.saveReadingProgress(updated);
+      return updated;
+    });
+  }
+
   /**
    * Save favorites to AsyncStorage
    */
@@ -204,6 +437,7 @@ export class StorageService {
         STORAGE_KEYS.FAVORITES,
         STORAGE_KEYS.USER_PREFERENCES,
         STORAGE_KEYS.APP_VERSION,
+        STORAGE_KEYS.READING_PROGRESS,
       ]);
     } catch (error) {
       console.error('Error clearing all data:', error);
@@ -326,4 +560,9 @@ export const {
   clearAllData,
   performDataMigration,
   getStorageStats,
+  loadReadingProgress,
+  saveReadingProgress,
+  recordVerseRead,
+  markVersesSynced,
+  mergeRemoteProgress,
 } = StorageService;
