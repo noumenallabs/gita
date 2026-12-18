@@ -19,30 +19,7 @@ const CONFIG = {
 };
 
 // Author mapping for display names
-const AUTHOR_MAPPING = {
-  tej: 'Swami Tejomayananda',
-  siva: 'Swami Sivananda',
-  purohit: 'Shri Purohit Swami',
-  chinmay: 'Swami Chinmayananda',
-  san: 'Dr. S. Sankaranarayan',
-  adi: 'Swami Adidevananda',
-  gambir: 'Swami Gambirananda',
-  madhav: 'Sri Madhavacharya',
-  anand: 'Sri Anandgiri',
-  rams: 'Swami Ramsukhdas',
-  raman: 'Sri Ramanuja',
-  abhinav: 'Sri Abhinav Gupta',
-  sankar: 'Sri Shankaracharya',
-  jaya: 'Sri Jayatritha',
-  vallabh: 'Sri Vallabhacharya',
-  ms: 'Sri Madhusudan Saraswati',
-  srid: 'Sri Sridhara Swami',
-  dhan: 'Sri Dhanpati',
-  venkat: 'Vedantadeshikacharya Venkatanatha',
-  puru: 'Sri Purushottamji',
-  neel: 'Sri Neelkanth',
-  prabhu: 'A.C. Bhaktivedanta Swami Prabhupada',
-};
+const AUTHOR_MAPPING = require('../src/data/translators.json');
 
 // Translation priority for main interface
 const TRANSLATION_PRIORITY = {

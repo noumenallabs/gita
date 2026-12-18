@@ -6,31 +6,9 @@ import type {
 } from '../types/api';
 import type { Chapter, Shloka, Commentary } from '../types';
 import { shlokas as localShlokas } from '../data/gita-data';
+import translatorsData from '../data/translators.json';
 
-const TRANSLATOR_NAMES: Record<string, string> = {
-  tej: 'Swami Tejomayananda',
-  siva: 'Swami Sivananda',
-  purohit: 'Shri Purohit Swami',
-  chinmay: 'Swami Chinmayananda',
-  san: 'Dr. S. Sankaranarayan',
-  adi: 'Swami Adidevananda',
-  gambir: 'Swami Gambirananda',
-  madhav: 'Sri Madhavacharya',
-  anand: 'Sri Anandgiri',
-  rams: 'Swami Ramsukhdas',
-  raman: 'Sri Ramanuja',
-  prabhu: 'A.C. Bhaktivedanta Swami Prabhupada',
-  abhinav: 'Sri Abhinav Gupta',
-  sankar: 'Sri Shankaracharya',
-  jaya: 'Sri Jayatritha',
-  vallabh: 'Sri Vallabhacharya',
-  ms: 'Sri Madhusudan Saraswati',
-  srid: 'Sri Sridhara Swami',
-  dhan: 'Sri Dhanpati',
-  venkat: 'Vedantadeshikacharya Venkatanatha',
-  puru: 'Sri Purushottamji',
-  neel: 'Sri Neelkanth',
-};
+const TRANSLATOR_NAMES: Record<string, string> = translatorsData;
 
 const TRANSLATOR_DISPLAY_NAMES: Record<string, string> = {
   tej: 'Tejomayananda',
