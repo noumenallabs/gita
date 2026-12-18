@@ -48,6 +48,43 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
+  # Playwright Visual Regression Checks
+  visual-tests:
+    name: Visual Regression (Playwright)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    steps:
+      - name: 🏗 Setup repo
+        uses: actions/checkout@v4
+
+      - name: 🏗 Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: 📦 Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: 🌐 Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: 🧱 Build Expo Web (Design Lab enabled)
+        run: npm run build:web:lab
+
+      - name: 📸 Run Playwright visual regression suite
+        run: npm run test:visual
+
+      - name: 📎 Upload visual diff artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-visual-diffs
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+
   # Build for different environments
   build-preview:
     name: Build Preview
