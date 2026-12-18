@@ -110,7 +110,6 @@ function validateAppConfig() {
         'expo.slug',
         'expo.version',
         'expo.icon',
-        'expo.splash',
         'expo.ios.bundleIdentifier',
         'expo.android.package',
       ];
@@ -124,6 +123,18 @@ function validateAppConfig() {
         }
         return false;
       });
+
+      const hasSplashScreenPlugin =
+        Array.isArray(appJson.expo?.plugins) &&
+        appJson.expo.plugins.some(
+          plugin =>
+            plugin === 'expo-splash-screen' ||
+            (Array.isArray(plugin) && plugin[0] === 'expo-splash-screen')
+        );
+
+      if (!hasSplashScreenPlugin) {
+        missingFields.push('expo.plugins[expo-splash-screen]');
+      }
 
       if (missingFields.length === 0) {
         console.log('✅ App configuration is complete');
