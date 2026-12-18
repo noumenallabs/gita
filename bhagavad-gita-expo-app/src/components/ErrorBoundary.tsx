@@ -1,5 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { colors, radius, spacing } from '../theme/colors';
+import { fonts, fontSize, lineHeight as lh } from '../theme/typography';
 
 interface Props {
   children: React.ReactNode;
@@ -38,14 +40,23 @@ export class ErrorBoundary extends React.Component<Props, State> {
       }
 
       return (
-        <View style={styles.container}>
-          <Text style={styles.title}>Something went wrong</Text>
-          <Text style={styles.message}>
-            {this.state.error?.message ?? 'An unexpected error occurred'}
-          </Text>
-          <Pressable style={styles.button} onPress={this.handleRetry}>
-            <Text style={styles.buttonText}>Try Again</Text>
-          </Pressable>
+        <View testID="error-boundary-fallback" style={styles.container}>
+          <View style={styles.card}>
+            <Text style={styles.title}>Something went wrong</Text>
+            <Text style={styles.message}>
+              We ran into an unexpected issue while displaying this screen. Please try again to
+              continue reading.
+            </Text>
+            <Pressable
+              testID="error-boundary-retry-button"
+              accessibilityRole="button"
+              accessibilityLabel="Try Again"
+              style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+              onPress={this.handleRetry}
+            >
+              <Text style={styles.buttonText}>Try Again</Text>
+            </Pressable>
+          </View>
         </View>
       );
     }
@@ -59,28 +70,48 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: spacing.xxl,
+    backgroundColor: colors.bg,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.xl,
+    padding: spacing.xxl,
+    alignItems: 'center',
   },
   title: {
-    fontSize: 20,
-    fontWeight: '600',
-    marginBottom: 8,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.heading,
+    color: colors.text,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
   },
   message: {
-    fontSize: 14,
+    fontFamily: fonts.body,
+    fontSize: fontSize.body,
+    color: colors.textSoft,
+    lineHeight: fontSize.body * lh.normal,
     textAlign: 'center',
-    marginBottom: 24,
-    opacity: 0.7,
+    marginBottom: spacing.xxl,
   },
   button: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: '#f97316',
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    minWidth: 140,
+    alignItems: 'center',
+  },
+  buttonPressed: {
+    opacity: 0.85,
   },
   buttonText: {
-    color: '#ffffff',
-    fontWeight: '600',
-    fontSize: 16,
+    fontFamily: fonts.bodySemiBold,
+    color: colors.bg,
+    fontSize: fontSize.bodyLarge,
   },
 });
