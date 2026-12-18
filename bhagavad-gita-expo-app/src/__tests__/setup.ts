@@ -16,6 +16,7 @@ jest.mock('expo-linear-gradient', () => ({
 
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'Ionicons',
+  MaterialCommunityIcons: 'MaterialCommunityIcons',
 }));
 
 jest.mock('@expo/vector-icons/build/Ionicons', () => 'Ionicons');

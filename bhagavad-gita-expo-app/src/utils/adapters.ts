@@ -5,7 +5,7 @@ import type {
   ApiVerseListItem,
 } from '../types/api';
 import type { Chapter, Shloka, Commentary } from '../types';
-import { shlokas as localShlokas } from '../data/gita-data';
+import { getOfflineVerse } from '../data/offlineData';
 
 const TRANSLATOR_NAMES: Record<string, string> = {
   tej: 'Swami Tejomayananda',
@@ -83,7 +83,7 @@ function parseTranslationKey(key: string): {
 }
 
 export function apiVerseToShloka(apiVerse: ApiVerse): Shloka {
-  const localVerse = localShlokas.find(s => s.chapter === apiVerse.chapter_number && s.verse === apiVerse.verse_number);
+  const localVerse = getOfflineVerse(apiVerse.chapter_number, apiVerse.verse_number);
   const commentaries: Commentary[] = [];
   let fallbackWordByWord = apiVerse.word_meanings ?? localVerse?.translations.wordByWord ?? '';
   let fallbackCommentary = localVerse?.translations.commentary ?? '';

@@ -8,6 +8,7 @@ import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
+import { OfflineStatusBanner } from '../../src/components/OfflineStatusBanner';
 import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
 import { useVerse } from '../../src/hooks/useGitaData';
@@ -54,6 +55,8 @@ export default function VerseDetailScreen() {
               </View>
             </View>
           </Animated.View>
+
+          <OfflineStatusBanner />
 
           {isLoading ? (
             <View style={styles.loadingWrap}>

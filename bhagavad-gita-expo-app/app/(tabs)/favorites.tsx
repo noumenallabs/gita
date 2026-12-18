@@ -24,7 +24,7 @@ export default function FavoritesScreen() {
         {favorites.length === 0 ? (
           <View style={styles.emptyWrap}>
             <MaterialCommunityIcons name="heart-broken-outline" size={48} color={colors.textMuted} />
-            <Text style={styles.emptyText}>You haven't favorited any verses yet.</Text>
+            <Text style={styles.emptyText}>You haven&apos;t favorited any verses yet.</Text>
           </View>
         ) : (
           <FlatList
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   safe: { flex: 1 },
   header: { padding: spacing.lg, paddingBottom: spacing.md },
-  title: { fontFamily: fonts.heading, fontSize: fontSize.h2, color: colors.text },
+  title: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   emptyText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
   list: { padding: spacing.lg, gap: spacing.md },
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.05)',
   },
   cardInfo: { flex: 1 },
-  verseId: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.h4, color: colors.text, marginBottom: 4 },
+  verseId: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text, marginBottom: 4 },
   readMore: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textSoft },
   heartBtn: { padding: spacing.sm },
 });
