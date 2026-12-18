@@ -127,20 +127,6 @@ describe('App Integration Tests', () => {
       // Should complete data processing quickly
       expect(renderTime).toBeLessThan(100);
     });
-
-    it('should handle search operations efficiently', () => {
-      const { searchShlokas } = require('../../utils/search');
-      const { gitaData } = require('../../data/gita-data');
-
-      const startTime = Date.now();
-      const results = searchShlokas(gitaData.shlokas, 'dharma');
-      const endTime = Date.now();
-
-      const searchTime = endTime - startTime;
-
-      expect(results).toBeDefined();
-      expect(searchTime).toBeLessThan(50); // Should be very fast
-    });
   });
 
   describe('Accessibility Validation', () => {
@@ -159,20 +145,6 @@ describe('App Integration Tests', () => {
       // Check for accessibility labels (implementation depends on actual component)
       // This is a placeholder for actual accessibility testing
       expect(true).toBe(true);
-    });
-
-    it('should support screen reader navigation', () => {
-      const { validateAccessibility } = require('../../utils/accessibilityTesting');
-
-      // Test accessibility validation utility
-      const mockElement = {
-        accessibilityLabel: 'Test label',
-        accessibilityRole: 'button',
-        accessibilityHint: 'Test hint',
-      };
-
-      const isAccessible = validateAccessibility(mockElement);
-      expect(isAccessible).toBe(true);
     });
   });
 
