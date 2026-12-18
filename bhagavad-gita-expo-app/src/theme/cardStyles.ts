@@ -25,7 +25,7 @@ export function badgeStyle() {
     color: colors.accent,
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(92,184,150,0.12)',
+    borderColor: colors.accentBorder,
     borderRadius: radius.full,
     paddingHorizontal: 10,
     paddingVertical: 4,

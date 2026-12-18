@@ -2,7 +2,7 @@ export const fonts = {
   body: 'CormorantGaramond-Regular',
   bodySemiBold: 'CormorantGaramond-SemiBold',
   bodyItalic: 'CormorantGaramond-Italic',
-  sanskrit: 'serif',
+  sanskrit: 'NotoSerifDevanagari',
 };
 
 export const fontSize = {

@@ -8,6 +8,7 @@ import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
+import { ScreenContainer } from '../../src/components/ScreenContainer';
 
 const SETTINGS = [
   { icon: 'moon-waning-crescent', title: 'Appearance', value: 'Dark' },
@@ -26,6 +27,7 @@ export default function ProfileScreen() {
       <SacredBackground />
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <ScreenContainer>
           <Animated.View entering={FadeInDown.duration(400)}>
             <Text style={styles.screenTitle}>Profile</Text>
           </Animated.View>
@@ -72,6 +74,7 @@ export default function ProfileScreen() {
               </Pressable>
             )}
           </Animated.View>
+          </ScreenContainer>
         </ScrollView>
       </SafeAreaView>
 
@@ -98,19 +101,19 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { flex: 1 },
   scrollContent: { paddingTop: spacing.lg, paddingBottom: 100 },
-  screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text, paddingHorizontal: spacing.lg, marginBottom: 20 },
+  screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text, marginBottom: 20 },
   userCard: { flexDirection: 'row', alignItems: 'center', padding: spacing.xl, gap: 14 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   userInfo: { flex: 1 },
   userName: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text },
   userEmail: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted, marginTop: 1 },
-  sectionTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text, paddingHorizontal: spacing.lg, marginTop: 28, marginBottom: 14 },
-  settingsList: { paddingHorizontal: spacing.lg, gap: 8 },
+  sectionTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text, marginTop: 28, marginBottom: 14 },
+  settingsList: { gap: 8 },
   settingRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: 14, gap: 12 },
   settingTitle: { flex: 1, fontFamily: fonts.body, fontSize: fontSize.body, color: colors.text },
   settingRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   settingValue: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted },
-  authSection: { paddingHorizontal: spacing.lg, marginTop: 32 },
+  authSection: { marginTop: 32 },
   signInBtn: { backgroundColor: colors.accent, borderRadius: radius.xl, paddingVertical: 16, alignItems: 'center' },
   signInText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: '#fff' },
   signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.redSoft, borderRadius: radius.xl, paddingVertical: 16, gap: 8 },

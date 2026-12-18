@@ -8,6 +8,7 @@ import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
+import { ScreenContainer } from '../../src/components/ScreenContainer';
 import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
 import { useVerse } from '../../src/hooks/useGitaData';
@@ -33,6 +34,7 @@ export default function VerseDetailScreen() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
+          <ScreenContainer>
           {/* Header */}
           <Animated.View entering={FadeInDown.duration(400)}>
             <View style={styles.header}>
@@ -148,6 +150,7 @@ export default function VerseDetailScreen() {
               </Pressable>
             </View>
           </Animated.View>
+          </ScreenContainer>
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -172,7 +175,6 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
     marginBottom: 20,
   },
   backBtn: {
@@ -187,7 +189,7 @@ const styles = StyleSheet.create({
     marginLeft: 12,
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(92,184,150,0.12)',
+    borderColor: colors.accentBorder,
     borderRadius: radius.full,
     paddingHorizontal: 12,
     paddingVertical: 4,
@@ -218,7 +220,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sanskrit: {
-    fontFamily: 'serif',
+    fontFamily: fonts.sanskrit,
     fontSize: fontSize.sanskrit,
     color: colors.text,
     lineHeight: fontSize.sanskrit * lh.sanskrit,
@@ -234,7 +236,6 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   translationSection: {
-    paddingHorizontal: spacing.lg,
     marginTop: 20,
   },
   translationContent: {
@@ -256,7 +257,6 @@ const styles = StyleSheet.create({
   verseNav: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
     marginTop: 16,
   },
   navBtn: {

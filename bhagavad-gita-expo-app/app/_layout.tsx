@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppProvider } from '../src/context/AppContext';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
@@ -35,6 +36,7 @@ export default function RootLayout() {
     'CormorantGaramond-Regular': require('../assets/fonts/CormorantGaramond-Regular.ttf'),
     'CormorantGaramond-SemiBold': require('../assets/fonts/CormorantGaramond-SemiBold.ttf'),
     'CormorantGaramond-Italic': require('../assets/fonts/CormorantGaramond-Italic.ttf'),
+    NotoSerifDevanagari: require('../assets/fonts/NotoSerifDevanagari.ttf'),
   });
 
   const [showOnboarding, setShowOnboarding] = useState<boolean | null>(null);
@@ -60,6 +62,7 @@ export default function RootLayout() {
   if ((!fontsLoaded && !fontError) || showOnboarding === null) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <StatusBar style="light" />
         <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
@@ -69,6 +72,7 @@ export default function RootLayout() {
     const Onboarding = require('./onboarding').default;
     return (
       <ErrorBoundary>
+        <StatusBar style="light" />
         <Onboarding onComplete={() => setShowOnboarding(false)} />
       </ErrorBoundary>
     );
@@ -78,6 +82,7 @@ export default function RootLayout() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider>
+          <StatusBar style="light" />
           <AppProvider>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

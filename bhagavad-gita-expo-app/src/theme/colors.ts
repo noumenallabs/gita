@@ -8,6 +8,7 @@ export const colors = {
   accent: '#d4a24c',
   accentSoft: 'rgba(212,162,76,0.09)',
   accentMedium: 'rgba(212,162,76,0.15)',
+  accentBorder: 'rgba(212,162,76,0.18)',
   glow: 'rgba(212,162,76,0.06)',
   text: '#f5ead6',
   textSoft: '#bfa882',
