@@ -38,16 +38,14 @@ export class StorageService {
   }
 
   /**
-   * Load favorites from AsyncStorage
+   * Parse and validate serialized favorites data
    */
-  static async loadFavorites(): Promise<string[]> {
-    try {
-      const favoritesData = await AsyncStorage.getItem(STORAGE_KEYS.FAVORITES);
-      
-      if (favoritesData === null) {
-        return [];
-      }
+  private static parseFavorites(favoritesData: string | null): string[] {
+    if (favoritesData === null) {
+      return [];
+    }
 
+    try {
       const favorites = JSON.parse(favoritesData);
 
       // Validate that it's an array of strings
@@ -57,6 +55,53 @@ export class StorageService {
       }
 
       return favorites;
+    } catch (error) {
+      console.error('Error loading favorites:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Parse, validate, and merge serialized user preferences with defaults
+   */
+  private static parseUserPreferences(preferencesData: string | null): UserPreferences {
+    if (preferencesData === null) {
+      return { ...DEFAULT_USER_PREFERENCES, favoriteShlokas: [] };
+    }
+
+    try {
+      const preferences = JSON.parse(preferencesData);
+
+      if (typeof preferences !== 'object' || preferences === null || Array.isArray(preferences)) {
+        console.warn('Invalid user preferences data format, returning defaults');
+        return { ...DEFAULT_USER_PREFERENCES, favoriteShlokas: [] };
+      }
+
+      // Validate and merge with defaults to handle missing properties
+      const validatedPreferences: UserPreferences = {
+        ...DEFAULT_USER_PREFERENCES,
+        ...preferences,
+      };
+
+      // Ensure favoriteShlokas is always an array
+      if (!Array.isArray(validatedPreferences.favoriteShlokas)) {
+        validatedPreferences.favoriteShlokas = [];
+      }
+
+      return validatedPreferences;
+    } catch (error) {
+      console.error('Error loading user preferences:', error);
+      return { ...DEFAULT_USER_PREFERENCES, favoriteShlokas: [] };
+    }
+  }
+
+  /**
+   * Load favorites from AsyncStorage
+   */
+  static async loadFavorites(): Promise<string[]> {
+    try {
+      const favoritesData = await AsyncStorage.getItem(STORAGE_KEYS.FAVORITES);
+      return StorageService.parseFavorites(favoritesData);
     } catch (error) {
       console.error('Error loading favorites:', error);
       return [];
@@ -103,19 +148,19 @@ export class StorageService {
    * Toggle favorite status of a shloka
    */
   static async toggleFavorite(
-    shlokaId: string
+    shlokaId: string,
+    currentFavorites?: string[]
   ): Promise<{ favorites: string[]; isFavorite: boolean }> {
     try {
-      const currentFavorites = await this.loadFavorites();
-      const isFavorite = currentFavorites.includes(shlokaId);
+      const existingFavorites =
+        currentFavorites !== undefined ? currentFavorites : await StorageService.loadFavorites();
+      const isFavorite = existingFavorites.includes(shlokaId);
 
-      let updatedFavorites: string[];
+      const updatedFavorites = isFavorite
+        ? existingFavorites.filter(id => id !== shlokaId)
+        : [...existingFavorites, shlokaId];
 
-      if (isFavorite) {
-        updatedFavorites = await this.removeFromFavorites(shlokaId);
-      } else {
-        updatedFavorites = await this.addToFavorites(shlokaId);
-      }
+      await StorageService.saveFavorites(updatedFavorites);
 
       return {
         favorites: updatedFavorites,
@@ -149,27 +194,14 @@ export class StorageService {
 
       if (preferencesData === null) {
         // Return default preferences and save them
-        await this.saveUserPreferences(DEFAULT_USER_PREFERENCES);
-        return DEFAULT_USER_PREFERENCES;
+        await StorageService.saveUserPreferences(DEFAULT_USER_PREFERENCES);
+        return { ...DEFAULT_USER_PREFERENCES, favoriteShlokas: [] };
       }
 
-      const preferences = JSON.parse(preferencesData);
-
-      // Validate and merge with defaults to handle missing properties
-      const validatedPreferences: UserPreferences = {
-        ...DEFAULT_USER_PREFERENCES,
-        ...preferences,
-      };
-
-      // Ensure favoriteShlokas is always an array
-      if (!Array.isArray(validatedPreferences.favoriteShlokas)) {
-        validatedPreferences.favoriteShlokas = [];
-      }
-
-      return validatedPreferences;
+      return StorageService.parseUserPreferences(preferencesData);
     } catch (error) {
       console.error('Error loading user preferences:', error);
-      return DEFAULT_USER_PREFERENCES;
+      return { ...DEFAULT_USER_PREFERENCES, favoriteShlokas: [] };
     }
   }
 
@@ -236,6 +268,61 @@ export class StorageService {
   }
 
   /**
+   * Load initial app state in a single batched AsyncStorage.multiGet call.
+   * Skips all writes when storedVersion matches CURRENT_APP_VERSION.
+   */
+  static async loadInitialState(): Promise<{
+    userPreferences: UserPreferences;
+    favorites: string[];
+  }> {
+    try {
+      const entries = await AsyncStorage.multiGet([
+        STORAGE_KEYS.APP_VERSION,
+        STORAGE_KEYS.USER_PREFERENCES,
+        STORAGE_KEYS.FAVORITES,
+      ]);
+
+      const entryMap = new Map(entries);
+      const storedVersion = entryMap.get(STORAGE_KEYS.APP_VERSION) ?? null;
+      const preferencesData = entryMap.get(STORAGE_KEYS.USER_PREFERENCES) ?? null;
+      const favoritesData = entryMap.get(STORAGE_KEYS.FAVORITES) ?? null;
+
+      const userPreferences = StorageService.parseUserPreferences(preferencesData);
+      const favorites = StorageService.parseFavorites(favoritesData);
+
+      if (storedVersion !== CURRENT_APP_VERSION) {
+        try {
+          if (storedVersion === null) {
+            // First time installation
+            await StorageService.setAppVersion(CURRENT_APP_VERSION);
+          } else {
+            // Outdated version: migrate data and update stored version
+            await StorageService.migrateData(storedVersion, CURRENT_APP_VERSION, {
+              favorites,
+              userPreferences,
+            });
+            await StorageService.setAppVersion(CURRENT_APP_VERSION);
+          }
+        } catch (migrationError) {
+          console.error('Error performing data migration:', migrationError);
+          // Don't throw here to prevent app crashes during startup migration
+        }
+      }
+
+      return {
+        userPreferences,
+        favorites,
+      };
+    } catch (error) {
+      console.error('Error loading initial state:', error);
+      return {
+        userPreferences: { ...DEFAULT_USER_PREFERENCES, favoriteShlokas: [] },
+        favorites: [],
+      };
+    }
+  }
+
+  /**
    * Perform data migration if needed
    */
   static async performDataMigration(): Promise<void> {
@@ -262,7 +349,11 @@ export class StorageService {
   /**
    * Migrate data between versions
    */
-  private static async migrateData(fromVersion: string, toVersion: string): Promise<void> {
+  private static async migrateData(
+    fromVersion: string,
+    toVersion: string,
+    initialData?: { favorites: string[]; userPreferences: UserPreferences }
+  ): Promise<void> {
     console.log(`Migrating data from version ${fromVersion} to ${toVersion}`);
 
     // Future migration logic can be added here
@@ -270,12 +361,14 @@ export class StorageService {
 
     try {
       // Validate and fix favorites data
-      const favorites = await this.loadFavorites();
-      await this.saveFavorites(favorites);
+      const favorites = initialData ? initialData.favorites : await StorageService.loadFavorites();
+      await StorageService.saveFavorites(favorites);
 
       // Validate and fix user preferences
-      const preferences = await this.loadUserPreferences();
-      await this.saveUserPreferences(preferences);
+      const preferences = initialData
+        ? initialData.userPreferences
+        : await StorageService.loadUserPreferences();
+      await StorageService.saveUserPreferences(preferences);
 
       console.log('Data migration completed successfully');
     } catch (error) {

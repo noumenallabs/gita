@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useRef, ReactNode } from 'react';
 import { AppState, AppActions, UserPreferences, TabName } from '../types';
 import { StorageService } from '../utils/storage';
 
@@ -31,9 +31,21 @@ const initialState: AppState = {
     showSanskrit: true,
     highContrast: false,
   },
-  isLoading: false,
+  isLoading: true,
   error: null,
 };
+
+function getNextTheme(currentTheme: 'light' | 'dark' | 'system'): 'light' | 'dark' | 'system' {
+  switch (currentTheme) {
+    case 'light':
+      return 'dark';
+    case 'dark':
+      return 'system';
+    case 'system':
+    default:
+      return 'light';
+  }
+}
 
 // Reducer function
 function appReducer(state: AppState, action: AppActionType): AppState {
@@ -92,19 +104,7 @@ function appReducer(state: AppState, action: AppActionType): AppState {
 
     case 'TOGGLE_THEME': {
       // Cycle through: light -> dark -> system -> light
-      let newTheme: 'light' | 'dark' | 'system';
-      switch (state.theme) {
-        case 'light':
-          newTheme = 'dark';
-          break;
-        case 'dark':
-          newTheme = 'system';
-          break;
-        case 'system':
-        default:
-          newTheme = 'light';
-          break;
-      }
+      const newTheme = getNextTheme(state.theme);
 
       return {
         ...state,
@@ -184,6 +184,15 @@ interface AppProviderProps {
 
 export function AppProvider({ children }: AppProviderProps) {
   const [state, dispatch] = useReducer(appReducer, initialState);
+  const hasHydratedRef = useRef(false);
+  const favoritesModifiedBeforeHydrationRef = useRef(false);
+  const favoritesRef = useRef<string[]>([]);
+  const userPreferencesRef = useRef<UserPreferences>(initialState.userPreferences);
+  const themeRef = useRef<'light' | 'dark' | 'system'>(initialState.theme);
+
+  favoritesRef.current = Array.from(state.favorites);
+  userPreferencesRef.current = state.userPreferences;
+  themeRef.current = state.theme;
 
   // Actions object
   const actions: AppActions = {
@@ -191,8 +200,23 @@ export function AppProvider({ children }: AppProviderProps) {
       try {
         dispatch({ type: 'CLEAR_ERROR' });
 
-        // Persist to storage first
-        const result = await StorageService.toggleFavorite(id);
+        const isHydrated = hasHydratedRef.current;
+
+        // Pass hydrated in-memory favorites to avoid an extra AsyncStorage read;
+        // fall back to reading from storage if called before hydration completes.
+        const result = isHydrated
+          ? await StorageService.toggleFavorite(id, favoritesRef.current)
+          : await StorageService.toggleFavorite(id);
+
+        if (!isHydrated) {
+          favoritesModifiedBeforeHydrationRef.current = true;
+        }
+
+        favoritesRef.current = result.favorites;
+        userPreferencesRef.current = {
+          ...userPreferencesRef.current,
+          favoriteShlokas: result.favorites,
+        };
 
         // Update state with actual result from storage
         dispatch({ type: 'SET_FAVORITES', payload: result.favorites });
@@ -215,38 +239,71 @@ export function AppProvider({ children }: AppProviderProps) {
     },
 
     toggleTheme: async () => {
+      const previousPreferences = userPreferencesRef.current;
+      const newTheme = getNextTheme(themeRef.current);
+      const updatedPreferences: UserPreferences = {
+        ...previousPreferences,
+        theme: newTheme,
+      };
+
       try {
+        dispatch({ type: 'CLEAR_ERROR' });
+        themeRef.current = newTheme;
+        userPreferencesRef.current = updatedPreferences;
         dispatch({ type: 'TOGGLE_THEME' });
 
-        // Persist theme change - the new theme is calculated in the reducer
-        // We'll get it from the updated state in the next render
+        await StorageService.saveUserPreferences(updatedPreferences);
       } catch (error) {
+        themeRef.current = previousPreferences.theme;
+        userPreferencesRef.current = previousPreferences;
+        dispatch({
+          type: 'UPDATE_USER_PREFERENCES',
+          payload: { theme: previousPreferences.theme },
+        });
         dispatch({ type: 'SET_ERROR', payload: 'Failed to update theme' });
         console.error('Error updating theme:', error);
       }
     },
 
     updateUserPreferences: async (preferences: Partial<UserPreferences>) => {
+      const previousPreferences = userPreferencesRef.current;
+      const updatedPreferences: UserPreferences = {
+        ...previousPreferences,
+        ...preferences,
+      };
+
       try {
         dispatch({ type: 'SET_LOADING', payload: true });
         dispatch({ type: 'CLEAR_ERROR' });
 
-        // Optimistically update UI
+        // Optimistically update UI and synced refs
+        userPreferencesRef.current = updatedPreferences;
+        if (updatedPreferences.theme) {
+          themeRef.current = updatedPreferences.theme;
+        }
+        if (preferences.favoriteShlokas) {
+          favoritesRef.current = preferences.favoriteShlokas;
+        }
         dispatch({ type: 'UPDATE_USER_PREFERENCES', payload: preferences });
 
         // Persist to storage
-        const updatedPreferences = {
-          ...state.userPreferences,
-          ...preferences,
-        };
         await StorageService.saveUserPreferences(updatedPreferences);
       } catch (error) {
         // Revert optimistic update on error
-        const revertPreferences: Partial<UserPreferences> = {};
-        Object.keys(preferences).forEach(key => {
-          const typedKey = key as keyof UserPreferences;
-          revertPreferences[typedKey] = state.userPreferences[typedKey] as any;
-        });
+        const revertPreferences = (Object.keys(preferences) as (keyof UserPreferences)[]).reduce<
+          Partial<UserPreferences>
+        >(
+          (acc, key) => ({
+            ...acc,
+            [key]: previousPreferences[key],
+          }),
+          {}
+        );
+        userPreferencesRef.current = previousPreferences;
+        themeRef.current = previousPreferences.theme;
+        if (preferences.favoriteShlokas) {
+          favoritesRef.current = previousPreferences.favoriteShlokas;
+        }
         dispatch({ type: 'UPDATE_USER_PREFERENCES', payload: revertPreferences });
         dispatch({ type: 'SET_ERROR', payload: 'Failed to update preferences' });
         console.error('Error updating user preferences:', error);
@@ -270,57 +327,57 @@ export function AppProvider({ children }: AppProviderProps) {
 
   // Hydrate state from storage on mount
   useEffect(() => {
+    let isMounted = true;
+
     const hydrateState = async () => {
       try {
-        dispatch({ type: 'SET_LOADING', payload: true });
+        const { userPreferences, favorites } = await StorageService.loadInitialState();
 
-        // Perform data migration if needed
-        await StorageService.performDataMigration();
+        if (!isMounted) {
+          return;
+        }
 
-        // Load user preferences and favorites
-        const [userPreferences, favorites] = await Promise.all([
-          StorageService.loadUserPreferences(),
-          StorageService.loadFavorites(),
-        ]);
+        const resolvedFavorites = favoritesModifiedBeforeHydrationRef.current
+          ? favoritesRef.current
+          : favorites;
+        const syncedPreferences: UserPreferences = {
+          ...userPreferences,
+          favoriteShlokas: resolvedFavorites,
+        };
+
+        hasHydratedRef.current = true;
+        favoritesRef.current = resolvedFavorites;
+        userPreferencesRef.current = syncedPreferences;
+        themeRef.current = syncedPreferences.theme;
 
         // Hydrate state
         dispatch({
           type: 'HYDRATE_STATE',
           payload: {
-            userPreferences,
-            favorites: new Set(favorites),
-            theme: userPreferences.theme,
+            userPreferences: syncedPreferences,
+            favorites: new Set(resolvedFavorites),
+            theme: syncedPreferences.theme,
           },
         });
       } catch (error) {
+        if (!isMounted) {
+          return;
+        }
         console.error('Error hydrating state:', error);
         dispatch({ type: 'SET_ERROR', payload: 'Failed to load app data' });
       } finally {
-        dispatch({ type: 'SET_LOADING', payload: false });
+        if (isMounted) {
+          dispatch({ type: 'SET_LOADING', payload: false });
+        }
       }
     };
 
     hydrateState();
-  }, []);
 
-  // Note: Favorites are now persisted directly in the toggleFavorite action
-  // This effect is removed to avoid double persistence
-
-  // Persist user preferences when they change
-  useEffect(() => {
-    const persistPreferences = async () => {
-      try {
-        await StorageService.saveUserPreferences(state.userPreferences);
-      } catch (error) {
-        console.error('Error persisting user preferences:', error);
-      }
+    return () => {
+      isMounted = false;
     };
-
-    // Only persist if not in initial loading state
-    if (!state.isLoading) {
-      persistPreferences();
-    }
-  }, [state.userPreferences, state.isLoading]);
+  }, []);
 
   const contextValue: AppContextType = {
     state,
