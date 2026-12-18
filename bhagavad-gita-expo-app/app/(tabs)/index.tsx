@@ -8,6 +8,7 @@ import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
+import { ScreenContainer } from '../../src/components/ScreenContainer';
 import { ChapterPill } from '../../src/components/ChapterPill';
 import { useChapters, useDailyVerse } from '../../src/hooks/useGitaData';
 
@@ -26,7 +27,8 @@ export default function HomeScreen() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Daily Verse Card */}
+          <ScreenContainer>
+            {/* Daily Verse Card */}
           <Animated.View entering={FadeInDown.delay(100).duration(400)}>
             <View style={cardStyle({ glow: true })}>
               <View style={styles.cardContent}>
@@ -88,6 +90,7 @@ export default function HomeScreen() {
               ))}
             </ScrollView>
           )}
+          </ScreenContainer>
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -102,16 +105,16 @@ const styles = StyleSheet.create({
   cardContent: { padding: spacing.xl },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   cardLabel: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.caption, color: colors.textMuted, letterSpacing: 3 },
-  badge: { backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: 'rgba(212,162,76,0.12)', borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 3 },
+  badge: { backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.accentBorder, borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 3 },
   badgeText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
-  sanskrit: { fontFamily: 'serif', fontSize: fontSize.sanskrit, color: colors.text, lineHeight: fontSize.sanskrit * lh.sanskritTight, marginBottom: 10 },
+  sanskrit: { fontFamily: fonts.sanskrit, fontSize: fontSize.sanskrit, color: colors.text, lineHeight: fontSize.sanskrit * lh.sanskritTight, marginBottom: 10 },
   transliteration: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textSoft, lineHeight: fontSize.body * lh.relaxed, fontStyle: 'italic', marginBottom: 10 },
   english: { fontFamily: fonts.body, fontSize: fontSize.bodyLarge, color: colors.text, lineHeight: fontSize.bodyLarge * lh.relaxed, marginBottom: 14 },
   readMore: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   readMoreText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
   loadingWrap: { padding: spacing.xxxl, alignItems: 'center', gap: 8 },
   loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
-  sectionHeader: { paddingHorizontal: spacing.lg, marginTop: 28, marginBottom: 14 },
+  sectionHeader: { marginTop: 28, marginBottom: 14 },
   sectionTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text },
-  chapterScroll: { paddingHorizontal: spacing.lg, gap: 12, paddingBottom: 8 },
+  chapterScroll: { gap: 12, paddingBottom: 8 },
 });

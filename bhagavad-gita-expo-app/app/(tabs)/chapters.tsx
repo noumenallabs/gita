@@ -8,6 +8,7 @@ import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
+import { ScreenContainer } from '../../src/components/ScreenContainer';
 import { useChapters } from '../../src/hooks/useGitaData';
 
 export default function ChaptersScreen() {
@@ -23,6 +24,7 @@ export default function ChaptersScreen() {
       <SacredBackground />
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <ScreenContainer>
           <Animated.View entering={FadeInDown.duration(400)}>
             <View style={styles.headerRow}>
               <Text style={styles.screenTitle}>Chapters</Text>
@@ -59,6 +61,7 @@ export default function ChaptersScreen() {
               ))}
             </View>
           )}
+          </ScreenContainer>
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -70,14 +73,14 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { flex: 1 },
   scrollContent: { paddingTop: spacing.lg, paddingBottom: 100 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: 20 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
   screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text },
   headerBadge: { backgroundColor: colors.accentSoft, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
   headerBadgeText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
   progressCard: { padding: spacing.xl },
   loadingWrap: { padding: spacing.xxxl, alignItems: 'center' },
   loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
-  chapterList: { paddingHorizontal: spacing.lg, gap: 8 },
+  chapterList: { gap: 8 },
   chapterItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: 14 },
   chapterLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   chapterNum: { width: 32, height: 32, borderRadius: radius.lg, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },

@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(92,184,150,0.12)',
+    borderColor: colors.accentBorder,
     borderRadius: radius.full,
     paddingHorizontal: 10,
     paddingVertical: 3,
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     color: colors.accent,
   },
   sanskrit: {
-    fontFamily: 'serif',
+    fontFamily: fonts.sanskrit,
     fontSize: fontSize.sanskrit,
     color: colors.text,
     lineHeight: fontSize.sanskrit * lh.sanskritTight,
