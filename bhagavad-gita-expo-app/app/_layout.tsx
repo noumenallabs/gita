@@ -11,6 +11,7 @@ import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { ApiError } from '../src/services/httpClient';
 import { View, ActivityIndicator } from 'react-native';
 import { colors } from '../src/theme/colors';
+import Onboarding from './onboarding';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -65,27 +66,22 @@ export default function RootLayout() {
     );
   }
 
-  if (showOnboarding) {
-    const Onboarding = require('./onboarding').default;
-    return (
-      <ErrorBoundary>
-        <Onboarding onComplete={() => setShowOnboarding(false)} />
-      </ErrorBoundary>
-    );
-  }
-
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <SafeAreaProvider>
-          <AppProvider>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="verse/[id]" options={{ headerShown: false }} />
-            </Stack>
-          </AppProvider>
-        </SafeAreaProvider>
-      </QueryClientProvider>
+      <SafeAreaProvider>
+        {showOnboarding ? (
+          <Onboarding onComplete={() => setShowOnboarding(false)} />
+        ) : (
+          <QueryClientProvider client={queryClient}>
+            <AppProvider>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="verse/[id]" options={{ headerShown: false }} />
+              </Stack>
+            </AppProvider>
+          </QueryClientProvider>
+        )}
+      </SafeAreaProvider>
     </ErrorBoundary>
   );
 }

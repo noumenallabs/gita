@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -10,17 +10,58 @@ import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
+import { SkeletonVerseDetail } from '../../src/components/Skeleton';
 import { useVerse } from '../../src/hooks/useGitaData';
 import { useFavorites } from '../../src/hooks/useFavorites';
+import {
+  getDefaultScholarIndex,
+  getDisplayableCommentaries,
+  resolveCommentary,
+} from '../../src/utils/commentary';
 
 export default function VerseDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState('meaning');
+  const verseKey = params.id || '2-47';
+  const [tabState, setTabState] = useState<{ verseKey: string; tab: string }>({
+    verseKey,
+    tab: 'meaning',
+  });
+  const [scholarState, setScholarState] = useState<{ verseKey: string; index: number | null }>({
+    verseKey,
+    index: null,
+  });
   const { isFavorite, toggleFavorite } = useFavorites();
 
-  const [chapter, verse] = (params.id || '2-47').split('-').map(Number);
+  const [chapter, verse] = verseKey.split('-').map(Number);
   const { data: verseData, isLoading } = useVerse(chapter, verse);
+
+  const activeTab = tabState.verseKey === verseKey ? tabState.tab : 'meaning';
+  const selectedScholarIndex = scholarState.verseKey === verseKey ? scholarState.index : null;
+  const setActiveTab = (tab: string) => setTabState({ verseKey, tab });
+  const setSelectedScholarIndex = (index: number) => setScholarState({ verseKey, index });
+
+  const availableCommentaries = useMemo(
+    () => getDisplayableCommentaries(verseData?.commentaries),
+    [verseData?.commentaries]
+  );
+
+  const defaultScholarIndex = useMemo(
+    () => getDefaultScholarIndex(availableCommentaries),
+    [availableCommentaries]
+  );
+
+  const effectiveScholarIndex =
+    selectedScholarIndex !== null &&
+    selectedScholarIndex >= 0 &&
+    selectedScholarIndex < availableCommentaries.length
+      ? selectedScholarIndex
+      : defaultScholarIndex;
+
+  const activeCommentary = availableCommentaries[effectiveScholarIndex];
+  const resolvedCommentary = activeCommentary ? resolveCommentary(activeCommentary) : null;
+  const effectiveTab =
+    activeTab === 'commentary' && availableCommentaries.length === 0 ? 'meaning' : activeTab;
 
   const isFav = verseData ? isFavorite(verseData.id) : false;
 
@@ -56,9 +97,7 @@ export default function VerseDetailScreen() {
           </Animated.View>
 
           {isLoading ? (
-            <View style={styles.loadingWrap}>
-              <Text style={styles.loadingText}>Loading verse...</Text>
-            </View>
+            <SkeletonVerseDetail />
           ) : verseData ? (
             <>
               {/* Sanskrit Block */}
@@ -78,33 +117,73 @@ export default function VerseDetailScreen() {
                     tabs={[
                       { key: 'meaning', label: 'Meaning' },
                       { key: 'wordByWord', label: 'Word by Word' },
-                      ...(verseData.commentaries?.length
+                      ...(availableCommentaries.length > 0
                         ? [{ key: 'commentary', label: 'Commentary' }]
                         : []),
                     ]}
-                    activeKey={activeTab}
+                    activeKey={effectiveTab}
                     onChange={setActiveTab}
                   />
 
+                  {effectiveTab === 'commentary' && availableCommentaries.length > 0 && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={styles.scholarChipsScroll}
+                      contentContainerStyle={styles.scholarChipsContent}
+                      testID="scholar-chip-bar"
+                    >
+                      {availableCommentaries.map((c, index) => {
+                        const isSelected = index === effectiveScholarIndex;
+                        return (
+                          <Pressable
+                            key={`${c.authorKey}-${index}`}
+                            testID={`scholar-chip-${c.authorKey}`}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: isSelected }}
+                            style={[styles.scholarChip, isSelected && styles.scholarChipActive]}
+                            onPress={() => setSelectedScholarIndex(index)}
+                          >
+                            <Text
+                              style={[
+                                styles.scholarChipText,
+                                isSelected && styles.scholarChipTextActive,
+                              ]}
+                            >
+                              {c.displayName}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  )}
+
                   <View style={cardStyle()}>
                     <View style={styles.translationContent}>
-                      {activeTab !== 'commentary' ? (
+                      {effectiveTab !== 'commentary' ? (
                         <Text style={styles.translationText}>
-                          {activeTab === 'meaning'
+                          {effectiveTab === 'meaning'
                             ? verseData.translations?.english || ''
                             : verseData.translations?.wordByWord || ''}
                         </Text>
-                      ) : (
-                        verseData.commentaries?.map((c, i) => (
-                          <View key={c.authorKey + i} style={{ marginBottom: 24 }}>
-                            <Text style={{ fontFamily: fonts.bodySemiBold, color: colors.accent, marginBottom: 8, fontSize: fontSize.body }}>
-                              {c.displayName}
+                      ) : activeCommentary && resolvedCommentary ? (
+                        <View testID="active-commentary-card">
+                          <View style={styles.commentaryHeader}>
+                            <Text style={styles.commentaryAuthor} testID="active-scholar-name">
+                              {activeCommentary.author || activeCommentary.displayName}
                             </Text>
-                            <Text style={styles.translationText}>
-                              {c.translations.englishCommentary || c.translations.english || c.translations.hindi}
-                            </Text>
+                            <View style={styles.languageBadge} testID="commentary-language-badge">
+                              <Text style={styles.languageBadgeText}>
+                                {resolvedCommentary.language}
+                              </Text>
+                            </View>
                           </View>
-                        )) || <Text style={styles.translationText}>No commentaries available.</Text>
+                          <Text style={styles.translationText} testID="active-commentary-text">
+                            {resolvedCommentary.text}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text style={styles.translationText}>No commentaries available.</Text>
                       )}
                     </View>
                   </View>
@@ -239,6 +318,61 @@ const styles = StyleSheet.create({
   },
   translationContent: {
     padding: spacing.xl,
+  },
+  scholarChipsScroll: {
+    marginTop: -4,
+    marginBottom: spacing.md,
+  },
+  scholarChipsContent: {
+    gap: spacing.sm,
+    paddingVertical: 2,
+  },
+  scholarChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  scholarChipActive: {
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accent,
+  },
+  scholarChipText: {
+    fontFamily: fonts.body,
+    fontSize: fontSize.small,
+    color: colors.textMuted,
+  },
+  scholarChipTextActive: {
+    fontFamily: fonts.bodySemiBold,
+    color: colors.accent,
+  },
+  commentaryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginBottom: 14,
+  },
+  commentaryAuthor: {
+    flex: 1,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.body,
+    color: colors.accent,
+  },
+  languageBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    backgroundColor: colors.cardHover,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  languageBadgeText: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.caption,
+    color: colors.textSoft,
   },
   translationText: {
     fontFamily: fonts.body,
