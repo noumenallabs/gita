@@ -82,9 +82,17 @@ function parseTranslationKey(key: string): {
   return { authorKey, language, contentType };
 }
 
+const localShlokaMap = new Map<string, (typeof localShlokas)[number]>();
+for (const s of localShlokas) {
+  const key = `${s.chapter}.${s.verse}`;
+  if (!localShlokaMap.has(key)) {
+    localShlokaMap.set(key, s);
+  }
+}
+
 export function apiVerseToShloka(apiVerse: ApiVerse): Shloka {
-  const localVerse = localShlokas.find(s => s.chapter === apiVerse.chapter_number && s.verse === apiVerse.verse_number);
-  const commentaries: Commentary[] = [];
+  const localVerse = localShlokaMap.get(`${apiVerse.chapter_number}.${apiVerse.verse_number}`);
+  const commentaryMap = new Map<string, Commentary>();
   let fallbackWordByWord = apiVerse.word_meanings ?? localVerse?.translations.wordByWord ?? '';
   let fallbackCommentary = localVerse?.translations.commentary ?? '';
 
@@ -105,7 +113,7 @@ export function apiVerseToShloka(apiVerse: ApiVerse): Shloka {
     }
 
     const { authorKey } = parseTranslationKey(key);
-    let existing = commentaries.find((c) => c.authorKey === authorKey);
+    let existing = commentaryMap.get(authorKey);
 
     if (!existing) {
       existing = {
@@ -114,7 +122,7 @@ export function apiVerseToShloka(apiVerse: ApiVerse): Shloka {
         displayName: TRANSLATOR_DISPLAY_NAMES[authorKey] ?? authorKey,
         translations: {},
       };
-      commentaries.push(existing);
+      commentaryMap.set(authorKey, existing);
     }
 
     if (isCommentary) {
@@ -155,7 +163,7 @@ export function apiVerseToShloka(apiVerse: ApiVerse): Shloka {
       wordByWord: fallbackWordByWord || 'Word-by-word meaning is not available for this verse.',
       commentary: fallbackCommentary || 'Commentary is not available for this verse.',
     },
-    commentaries: commentaries.length > 0 ? commentaries : undefined,
+    commentaries: commentaryMap.size > 0 ? Array.from(commentaryMap.values()) : undefined,
   };
 }
 
