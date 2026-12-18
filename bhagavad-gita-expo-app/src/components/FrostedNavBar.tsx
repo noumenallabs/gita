@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
-import { colors, radius } from '../theme/colors';
-import { fonts, fontSize } from '../theme/typography';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '../context/ThemeContext';
+import { radius, ThemePalette } from '../theme/colors';
 
 interface Tab {
   key: string;
@@ -26,14 +26,17 @@ interface FrostedNavBarProps {
 }
 
 export function FrostedNavBar({ active, onChange }: FrostedNavBarProps) {
+  const { palette } = useTheme();
+  const styles = useMemo(() => createStyles(palette), [palette]);
+
   return (
     <View style={styles.wrapper}>
       <LinearGradient
-        colors={['transparent', `${colors.bgDeep}cc`]}
+        colors={['transparent', palette.tabBarBg]}
         style={styles.fadeGradient}
         pointerEvents="none"
       />
-      <BlurView intensity={20} tint="dark" style={styles.container}>
+      <BlurView intensity={20} tint={palette.blurTint} style={styles.container}>
         <View style={styles.inner}>
           {TABS.map((tab) => (
             <TabItem
@@ -41,6 +44,8 @@ export function FrostedNavBar({ active, onChange }: FrostedNavBarProps) {
               tab={tab}
               isActive={tab.key === active}
               onPress={() => onChange(tab.key)}
+              palette={palette}
+              styles={styles}
             />
           ))}
         </View>
@@ -53,10 +58,14 @@ function TabItem({
   tab,
   isActive,
   onPress,
+  palette,
+  styles,
 }: {
   tab: Tab;
   isActive: boolean;
   onPress: () => void;
+  palette: ThemePalette;
+  styles: ReturnType<typeof createStyles>;
 }) {
   const scale = useSharedValue(1);
 
@@ -79,44 +88,45 @@ function TabItem({
         <MaterialCommunityIcons
           name={isActive ? (tab.iconActive as any) : (tab.icon as any)}
           size={22}
-          color={isActive ? colors.accent : colors.textMuted}
+          color={isActive ? palette.primary : palette.onSurfaceMuted}
         />
       </Pressable>
     </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrapper: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-  },
-  fadeGradient: {
-    height: 30,
-  },
-  container: {
-    overflow: 'hidden',
-    borderTopWidth: 1,
-    borderTopColor: `${colors.border}80`,
-  },
-  inner: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingTop: 8,
-    paddingBottom: 28,
-    backgroundColor: `${colors.bgDeep}e6`,
-  },
-  tab: {
-    width: 48,
-    height: 36,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabActive: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
-  },
-});
+const createStyles = (palette: ThemePalette) =>
+  StyleSheet.create({
+    wrapper: {
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+    },
+    fadeGradient: {
+      height: 30,
+    },
+    container: {
+      overflow: 'hidden',
+      borderTopWidth: 1,
+      borderTopColor: palette.tabBarBorder,
+    },
+    inner: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      alignItems: 'center',
+      paddingTop: 8,
+      paddingBottom: 28,
+      backgroundColor: palette.tabBarBg,
+    },
+    tab: {
+      width: 48,
+      height: 36,
+      borderRadius: radius.lg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tabActive: {
+      backgroundColor: palette.primaryContainer,
+    },
+  });

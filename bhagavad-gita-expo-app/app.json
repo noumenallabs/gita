@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "scheme": "bhagavad-gita",
     "description": "Sacred verses from the Bhagavad Gita with daily wisdom, chapter browsing, and personal favorites. Experience timeless spiritual teachings with Sanskrit text, translations, and commentary in a beautiful mobile interface.",

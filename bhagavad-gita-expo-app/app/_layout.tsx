@@ -5,12 +5,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { View, ActivityIndicator } from 'react-native';
 import { AppProvider } from '../src/context/AppContext';
+import { ReadingThemeProvider, useTheme } from '../src/context/ThemeContext';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { ApiError } from '../src/services/httpClient';
-import { View, ActivityIndicator } from 'react-native';
-import { colors } from '../src/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,7 +31,8 @@ const queryClient = new QueryClient({
   },
 });
 
-export default function RootLayout() {
+function RootContent() {
+  const { palette, isThemeLoaded, statusBarStyle } = useTheme();
   const [fontsLoaded, fontError] = useFonts({
     'CormorantGaramond-Regular': require('../assets/fonts/CormorantGaramond-Regular.ttf'),
     'CormorantGaramond-SemiBold': require('../assets/fonts/CormorantGaramond-SemiBold.ttf'),
@@ -52,15 +54,23 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if ((fontsLoaded || fontError) && showOnboarding !== null) {
+    if ((fontsLoaded || fontError) && showOnboarding !== null && isThemeLoaded) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError, showOnboarding]);
+  }, [fontsLoaded, fontError, showOnboarding, isThemeLoaded]);
 
-  if ((!fontsLoaded && !fontError) || showOnboarding === null) {
+  if ((!fontsLoaded && !fontError) || showOnboarding === null || !isThemeLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator size="large" color={colors.accent} />
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: palette.surface,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <StatusBar style={statusBarStyle} />
+        <ActivityIndicator size="large" color={palette.primary} />
       </View>
     );
   }
@@ -68,24 +78,39 @@ export default function RootLayout() {
   if (showOnboarding) {
     const Onboarding = require('./onboarding').default;
     return (
-      <ErrorBoundary>
+      <>
+        <StatusBar style={statusBarStyle} />
         <Onboarding onComplete={() => setShowOnboarding(false)} />
-      </ErrorBoundary>
+      </>
     );
   }
 
   return (
+    <QueryClientProvider client={queryClient}>
+      <SafeAreaProvider>
+        <AppProvider>
+          <StatusBar style={statusBarStyle} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: palette.surface },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="verse/[id]" options={{ headerShown: false }} />
+          </Stack>
+        </AppProvider>
+      </SafeAreaProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <SafeAreaProvider>
-          <AppProvider>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="verse/[id]" options={{ headerShown: false }} />
-            </Stack>
-          </AppProvider>
-        </SafeAreaProvider>
-      </QueryClientProvider>
+      <ReadingThemeProvider>
+        <RootContent />
+      </ReadingThemeProvider>
     </ErrorBoundary>
   );
 }

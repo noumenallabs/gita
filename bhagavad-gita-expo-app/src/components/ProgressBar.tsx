@@ -1,7 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
-import { colors, radius, spacing } from '../theme/colors';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
+import { useTheme } from '../context/ThemeContext';
+import { ThemePalette } from '../theme/colors';
 import { fonts, fontSize } from '../theme/typography';
 
 interface ProgressBarProps {
@@ -19,8 +25,11 @@ export function ProgressBar({
   showPercent = true,
   height = 4,
   delay = 0,
-  color = colors.accent,
+  color,
 }: ProgressBarProps) {
+  const { palette } = useTheme();
+  const styles = useMemo(() => createStyles(palette), [palette]);
+  const fillColor = color ?? palette.primary;
   const width = useSharedValue(0);
 
   useEffect(() => {
@@ -31,7 +40,7 @@ export function ProgressBar({
       });
     }, delay);
     return () => clearTimeout(timer);
-  }, [progress, delay]);
+  }, [progress, delay, width]);
 
   const fillStyle = useAnimatedStyle(() => ({
     width: `${width.value}%`,
@@ -50,7 +59,7 @@ export function ProgressBar({
           style={[
             styles.fill,
             fillStyle,
-            { height, borderRadius: height / 2, backgroundColor: color },
+            { height, borderRadius: height / 2, backgroundColor: fillColor },
           ]}
         />
       </View>
@@ -58,30 +67,31 @@ export function ProgressBar({
   );
 }
 
-const styles = StyleSheet.create({
-  labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  label: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.small,
-    color: colors.textSoft,
-  },
-  percent: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: fontSize.small,
-    color: colors.textMuted,
-  },
-  track: {
-    backgroundColor: colors.border,
-    overflow: 'hidden',
-  },
-  fill: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-  },
-});
+const createStyles = (palette: ThemePalette) =>
+  StyleSheet.create({
+    labelRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    label: {
+      fontFamily: fonts.body,
+      fontSize: fontSize.small,
+      color: palette.onSurfaceVariant,
+    },
+    percent: {
+      fontFamily: fonts.bodySemiBold,
+      fontSize: fontSize.small,
+      color: palette.onSurfaceMuted,
+    },
+    track: {
+      backgroundColor: palette.outline,
+      overflow: 'hidden',
+    },
+    fill: {
+      position: 'absolute',
+      left: 0,
+      top: 0,
+    },
+  });

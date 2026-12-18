@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { colors, radius } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
+import { radius, ThemePalette } from '../theme/colors';
 
 interface ActionButtonProps {
   icon: string;
@@ -10,15 +11,20 @@ interface ActionButtonProps {
   active?: boolean;
   activeColor?: string;
   size?: number;
+  accessibilityLabel?: string;
 }
 
 export function ActionButton({
   icon,
   onPress,
   active = false,
-  activeColor = colors.red,
-  size = 22,
+  activeColor,
+  size = 20,
+  accessibilityLabel,
 }: ActionButtonProps) {
+  const { palette } = useTheme();
+  const styles = useMemo(() => createStyles(palette), [palette]);
+  const resolvedActiveColor = activeColor ?? palette.error;
   const scale = useSharedValue(1);
 
   const animStyle = useAnimatedStyle(() => ({
@@ -29,6 +35,8 @@ export function ActionButton({
     <Animated.View style={animStyle}>
       <Pressable
         style={styles.btn}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
         onPressIn={() => {
           scale.value = withSpring(0.85, { damping: 15 });
         }}
@@ -40,20 +48,23 @@ export function ActionButton({
         <MaterialCommunityIcons
           name={icon as any}
           size={size}
-          color={active ? activeColor : colors.textMuted}
+          color={active ? resolvedActiveColor : palette.onSurfaceVariant}
         />
       </Pressable>
     </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
-  btn: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const createStyles = (palette: ThemePalette) =>
+  StyleSheet.create({
+    btn: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.lg,
+      backgroundColor: palette.surfaceVariant,
+      borderWidth: 1,
+      borderColor: palette.outline,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  });
