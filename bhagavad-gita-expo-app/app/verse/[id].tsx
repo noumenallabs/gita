@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
+import { effectsTiming, pressScale, staggerDelay } from '../../src/theme/motion';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
+import { TactilePressable } from '../../src/components/TactilePressable';
 import { useVerse } from '../../src/hooks/useGitaData';
 import { useFavorites } from '../../src/hooks/useFavorites';
 
@@ -34,11 +36,17 @@ export default function VerseDetailScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* Header */}
-          <Animated.View entering={FadeInDown.duration(400)}>
+          <Animated.View entering={FadeInDown.duration(effectsTiming.slow.duration)}>
             <View style={styles.header}>
-              <Pressable style={styles.backBtn} onPress={() => router.back()}>
+              <TactilePressable
+                style={styles.backBtn}
+                hoverColor={colors.cardHover}
+                pressedStyle={styles.backBtnPressed}
+                scaleTo={pressScale.compact}
+                onPress={() => router.back()}
+              >
                 <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
-              </Pressable>
+              </TactilePressable>
               <View style={styles.headerBadge}>
                 <Text style={styles.headerBadgeText}>
                   {chapter}.{verse}
@@ -62,7 +70,9 @@ export default function VerseDetailScreen() {
           ) : verseData ? (
             <>
               {/* Sanskrit Block */}
-              <Animated.View entering={FadeInDown.delay(100).duration(400)}>
+              <Animated.View
+                entering={FadeInDown.delay(staggerDelay(2)).duration(effectsTiming.slow.duration)}
+              >
                 <View style={cardStyle()}>
                   <View style={styles.sanskritBlock}>
                     <Text style={styles.sanskrit}>{verseData.sanskrit}</Text>
@@ -72,7 +82,9 @@ export default function VerseDetailScreen() {
               </Animated.View>
 
               {/* Translation Tabs */}
-              <Animated.View entering={FadeInDown.delay(200).duration(400)}>
+              <Animated.View
+                entering={FadeInDown.delay(staggerDelay(4)).duration(effectsTiming.slow.duration)}
+              >
                 <View style={styles.translationSection}>
                   <TranslationTabs
                     tabs={[
@@ -87,7 +99,11 @@ export default function VerseDetailScreen() {
                   />
 
                   <View style={cardStyle()}>
-                    <View style={styles.translationContent}>
+                    <Animated.View
+                      key={activeTab}
+                      entering={FadeIn.duration(effectsTiming.default.duration)}
+                      style={styles.translationContent}
+                    >
                       {activeTab !== 'commentary' ? (
                         <Text style={styles.translationText}>
                           {activeTab === 'meaning'
@@ -106,13 +122,15 @@ export default function VerseDetailScreen() {
                           </View>
                         )) || <Text style={styles.translationText}>No commentaries available.</Text>
                       )}
-                    </View>
+                    </Animated.View>
                   </View>
                 </View>
               </Animated.View>
 
               {/* Action Bar */}
-              <Animated.View entering={FadeInDown.delay(250).duration(400)}>
+              <Animated.View
+                entering={FadeInDown.delay(staggerDelay(5)).duration(effectsTiming.slow.duration)}
+              >
                 <View style={styles.actionBar}>
                   <ActionButton icon="share-variant" />
                 </View>
@@ -126,26 +144,32 @@ export default function VerseDetailScreen() {
           )}
 
           {/* Verse Navigation */}
-          <Animated.View entering={FadeInDown.delay(300).duration(400)}>
+          <Animated.View
+            entering={FadeInDown.delay(staggerDelay(6)).duration(effectsTiming.slow.duration)}
+          >
             <View style={styles.verseNav}>
-              <Pressable
+              <TactilePressable
                 style={styles.navBtn}
+                hoverColor={colors.cardHover}
+                pressedStyle={styles.navBtnPressed}
                 onPress={() => {
                   if (verse > 1) router.replace(`/verse/${chapter}-${verse - 1}`);
                 }}
               >
                 <MaterialCommunityIcons name="chevron-left" size={20} color={colors.textMuted} />
                 <Text style={styles.navBtnText}>Previous</Text>
-              </Pressable>
-              <Pressable
+              </TactilePressable>
+              <TactilePressable
                 style={styles.navBtn}
+                hoverColor={colors.cardHover}
+                pressedStyle={styles.navBtnPressed}
                 onPress={() => {
                   router.replace(`/verse/${chapter}-${verse + 1}`);
                 }}
               >
                 <Text style={styles.navBtnText}>Next</Text>
                 <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />
-              </Pressable>
+              </TactilePressable>
             </View>
           </Animated.View>
         </ScrollView>
@@ -179,15 +203,21 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  backBtnPressed: {
+    backgroundColor: colors.cardHover,
+    borderColor: colors.accent,
   },
   headerBadge: {
     marginLeft: 12,
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(92,184,150,0.12)',
+    borderColor: colors.border,
     borderRadius: radius.full,
     paddingHorizontal: 12,
     paddingVertical: 4,
@@ -262,12 +292,21 @@ const styles = StyleSheet.create({
   navBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 8,
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: radius.full,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  navBtnPressed: {
+    backgroundColor: colors.accentMedium,
+    borderColor: colors.accent,
   },
   navBtnText: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.small,
+    color: colors.textSoft,
   },
 });

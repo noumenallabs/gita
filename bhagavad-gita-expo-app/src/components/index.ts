@@ -17,6 +17,7 @@ export { SacredBackground, OrnamentalDivider } from './SacredBackground';
 export { StreakBar } from './StreakBar';
 export { ProgressBar } from './ProgressBar';
 export { ActionButton } from './ActionButton';
+export { TactilePressable, type TactilePressableProps } from './TactilePressable';
 export { TranslationTabs } from './TranslationTabs';
 export { VerseCarousel } from './VerseCarousel';
 export { ChapterPill } from './ChapterPill';
