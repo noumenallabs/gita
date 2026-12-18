@@ -9,6 +9,8 @@ jobs:
   create-release:
     name: Create Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: 🏗 Setup repo
         uses: actions/checkout@v4
@@ -31,37 +33,43 @@ jobs:
           echo "EOF" >> $GITHUB_OUTPUT
 
       - name: 🚀 Create Release
-        uses: actions/create-release@v1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ github.ref }}
-          release_name: Release ${{ github.ref }}
-          body: |
-            ## 🎉 What's New
-            
-            ${{ steps.changelog.outputs.changelog }}
-            
-            ## 📱 Download
-            
-            - **Android APK**: Available after build completion
-            - **iOS IPA**: Available on TestFlight
-            
-            ## 🔗 Links
-            
-            - [Expo Project](https://expo.dev/accounts/thalahemanth/projects/bhagavad-gita-expo-app)
-            - [Build Logs](https://expo.dev/accounts/thalahemanth/projects/bhagavad-gita-expo-app/builds)
-            
-            ---
-            
-            Built with ❤️ using Expo and React Native
-          draft: false
-          prerelease: false
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          CHANGELOG: ${{ steps.changelog.outputs.changelog }}
+        run: |
+          {
+            echo "## 🎉 What's New"
+            echo ""
+            printf '%s\n' "$CHANGELOG"
+            cat <<'EOF'
+
+          ## 📱 Download
+
+          - **Android APK**: Available after build completion
+          - **iOS IPA**: Available on TestFlight
+
+          ## 🔗 Links
+
+          - [Expo Project](https://expo.dev/accounts/thalahemanth/projects/bhagavad-gita-expo-app)
+          - [Build Logs](https://expo.dev/accounts/thalahemanth/projects/bhagavad-gita-expo-app/builds)
+
+          ---
+
+          Built with ❤️ using Expo and React Native
+          EOF
+          } > /tmp/release-notes.md
+          gh release create "$TAG_NAME" \
+            --title "Release $TAG_NAME" \
+            --notes-file /tmp/release-notes.md
 
   build-and-submit:
     name: Build & Submit
     runs-on: ubuntu-latest
     needs: create-release
+    defaults:
+      run:
+        working-directory: bhagavad-gita-expo-app
     steps:
       - name: 🏗 Setup repo
         uses: actions/checkout@v4
@@ -69,8 +77,9 @@ jobs:
       - name: 🏗 Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: npm
+          cache-dependency-path: bhagavad-gita-expo-app/package-lock.json
 
       - name: 🏗 Setup EAS
         uses: expo/expo-github-action@v8
