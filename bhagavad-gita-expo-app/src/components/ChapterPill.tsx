@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Text, Pressable, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { colors, radius, spacing } from '../theme/colors';
 import { fonts, fontSize } from '../theme/typography';
@@ -23,10 +23,10 @@ export function ChapterPill({ number, name, verseCount, onPress }: ChapterPillPr
       <Pressable
         style={styles.inner}
         onPressIn={() => {
-          scale.value = withSpring(0.96, { damping: 15 });
+          scale.set(withSpring(0.96, { damping: 15 }));
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, { damping: 15 });
+          scale.set(withSpring(1, { damping: 15 }));
         }}
         onPress={onPress}
       >
@@ -45,9 +45,10 @@ const styles = StyleSheet.create({
     width: 140,
   },
   inner: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    borderTopColor: colors.borderHighlight,
     borderRadius: radius.xl,
     padding: spacing.lg,
     minHeight: 120,

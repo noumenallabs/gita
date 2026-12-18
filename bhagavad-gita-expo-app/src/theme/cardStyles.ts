@@ -1,20 +1,40 @@
 import { colors, radius } from './colors';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, ViewStyle } from 'react-native';
 
-export function cardStyle(opts?: { glow?: boolean }) {
-  const base: any = {
-    backgroundColor: colors.card,
+export interface CardStyleOptions {
+  glow?: boolean;
+  elevated?: boolean;
+}
+
+export function cardStyle(opts?: CardStyleOptions): ViewStyle {
+  const isElevated = Boolean(opts?.glow || opts?.elevated);
+
+  const base: ViewStyle = {
+    backgroundColor: isElevated ? colors.surfaceHigh : colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: isElevated ? colors.borderHighlight : colors.border,
+    borderTopColor: isElevated ? 'rgba(212, 162, 76, 0.42)' : colors.borderHighlight,
     borderRadius: radius.xl,
   };
 
   if (opts?.glow) {
     base.shadowColor = colors.accent;
-    base.shadowOffset = { width: 0, height: 0 };
-    base.shadowOpacity = 0.15;
-    base.shadowRadius = 40;
-    base.elevation = 0;
+    base.shadowOffset = { width: 0, height: 6 };
+    base.shadowOpacity = 0.22;
+    base.shadowRadius = 24;
+    base.elevation = 4;
+  } else if (opts?.elevated) {
+    base.shadowColor = '#000000';
+    base.shadowOffset = { width: 0, height: 6 };
+    base.shadowOpacity = 0.35;
+    base.shadowRadius = 18;
+    base.elevation = 3;
+  } else {
+    base.shadowColor = '#000000';
+    base.shadowOffset = { width: 0, height: 4 };
+    base.shadowOpacity = 0.25;
+    base.shadowRadius = 12;
+    base.elevation = 2;
   }
 
   return base;

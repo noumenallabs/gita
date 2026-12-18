@@ -24,4 +24,10 @@ export { StatsGrid } from './StatsGrid';
 export { SectionHeader } from './SectionHeader';
 export { AnimatedIcon } from './AnimatedIcon';
 export { FrostedNavBar } from './FrostedNavBar';
+export {
+  PageContainer,
+  PAGE_MAX_WIDTH,
+  type PageContainerProps,
+  type PageContainerVariant,
+} from './PageContainer';
 export * from './ui';
