@@ -5,7 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, radius, spacing } from '../src/theme/colors';
-import { fonts, fontSize } from '../src/theme/typography';
+import { fonts, fontSize, letterSpacing, lineHeight as lh } from '../src/theme/typography';
 
 export default function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
   const handleComplete = async () => {
@@ -25,14 +25,14 @@ export default function OnboardingScreen({ onComplete }: { onComplete?: () => vo
             <Text style={styles.title}>Bhagavad Gita</Text>
             <Text style={styles.subtitle}>Complete Collection · 701 Verses</Text>
             <Text style={styles.tagline}>
-              Experience the timeless wisdom of Krishna's teachings with Sanskrit text, translations, and commentary from 22 renowned scholars.
+              Experience the timeless wisdom of Krishna&apos;s teachings with Sanskrit text, translations, and commentary from 22 renowned scholars.
             </Text>
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(600).duration(400)}>
             <Pressable style={styles.btn} onPress={handleComplete}>
               <Text style={styles.btnText}>Begin Reading</Text>
-              <MaterialCommunityIcons name="arrow-right" size={18} color="#fff" />
+              <MaterialCommunityIcons name="arrow-right" size={18} color={colors.white} />
             </Pressable>
           </Animated.View>
         </View>
@@ -56,49 +56,49 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   omWrap: {
-    marginBottom: 32,
+    marginBottom: spacing.xxxl,
   },
   om: {
-    fontSize: 64,
+    fontSize: fontSize.display,
     color: colors.accent,
   },
   textBlock: {
     alignItems: 'center',
-    marginBottom: 48,
+    marginBottom: spacing.hero,
   },
   title: {
     fontFamily: fonts.bodySemiBold,
-    fontSize: 28,
+    fontSize: fontSize.title,
     color: colors.text,
-    letterSpacing: 1,
-    marginBottom: 6,
+    letterSpacing: letterSpacing.wider,
+    marginBottom: spacing.xs,
   },
   subtitle: {
     fontFamily: fonts.body,
     fontSize: fontSize.body,
     color: colors.accent,
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   tagline: {
     fontFamily: fonts.body,
     fontSize: fontSize.body,
     color: colors.textSoft,
     textAlign: 'center',
-    lineHeight: fontSize.body * 1.7,
-    paddingHorizontal: 16,
+    lineHeight: fontSize.body * lh.relaxed,
+    paddingHorizontal: spacing.lg,
   },
   btn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.sm,
     backgroundColor: colors.accent,
     borderRadius: radius.xl,
-    paddingHorizontal: 32,
-    paddingVertical: 16,
+    paddingHorizontal: spacing.xxxl,
+    paddingVertical: spacing.lg,
   },
   btnText: {
     fontFamily: fonts.bodySemiBold,
     fontSize: fontSize.body,
-    color: '#fff',
+    color: colors.white,
   },
 });

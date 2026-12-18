@@ -6,7 +6,6 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
-import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { useChapters } from '../../src/hooks/useGitaData';
 
@@ -16,7 +15,6 @@ export default function ChaptersScreen() {
 
   const totalChapters = 18;
   const loadedCount = chapters?.length || 0;
-  const progressPercent = Math.round((loadedCount / totalChapters) * 100);
 
   return (
     <View style={styles.screen}>
@@ -69,22 +67,21 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   safe: { flex: 1 },
   scroll: { flex: 1 },
-  scrollContent: { paddingTop: spacing.lg, paddingBottom: 100 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: 20 },
+  scrollContent: { paddingTop: spacing.lg, paddingBottom: spacing.tabBarClearance },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: spacing.xl },
   screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text },
-  headerBadge: { backgroundColor: colors.accentSoft, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
+  headerBadge: { backgroundColor: colors.accentSoft, borderRadius: radius.full, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   headerBadgeText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
-  progressCard: { padding: spacing.xl },
   loadingWrap: { padding: spacing.xxxl, alignItems: 'center' },
   loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
-  chapterList: { paddingHorizontal: spacing.lg, gap: 8 },
-  chapterItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: 14 },
-  chapterLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  chapterList: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  chapterItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  chapterLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
   chapterNum: { width: 32, height: 32, borderRadius: radius.lg, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   chapterNumText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
   chapterInfo: { flex: 1 },
   chapterName: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text },
-  chapterSanskrit: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted, marginTop: 1 },
-  chapterRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  chapterSanskrit: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.xxs },
+  chapterRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   verseCount: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted },
 });

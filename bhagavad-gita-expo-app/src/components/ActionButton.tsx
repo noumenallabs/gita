@@ -5,7 +5,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-na
 import { colors, radius } from '../theme/colors';
 
 interface ActionButtonProps {
-  icon: string;
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   onPress?: () => void;
   active?: boolean;
   activeColor?: string;
@@ -38,7 +38,7 @@ export function ActionButton({
         onPress={onPress}
       >
         <MaterialCommunityIcons
-          name={icon as any}
+          name={icon}
           size={size}
           color={active ? activeColor : colors.textMuted}
         />
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.glassSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },

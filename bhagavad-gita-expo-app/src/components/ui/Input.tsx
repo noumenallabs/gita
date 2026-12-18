@@ -8,7 +8,7 @@ import {
   KeyboardTypeOptions,
   ReturnKeyTypeOptions,
 } from 'react-native';
-import { Colors } from '../../constants/theme';
+import { colors } from '../../theme/colors';
 
 export interface InputProps {
   value: string;
@@ -68,15 +68,15 @@ export const Input: React.FC<InputProps> = ({
   const getLabelStyle = (): TextStyle => ({
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.gray[700],
+    color: colors.textSoft,
     marginBottom: 6,
   });
 
   const getInputContainerStyle = (): ViewStyle => ({
     borderWidth: 1,
     borderRadius: 8,
-    borderColor: error ? Colors.primary[500] : isFocused ? Colors.primary[400] : Colors.gray[300],
-    backgroundColor: editable ? '#ffffff' : Colors.gray[50],
+    borderColor: error ? colors.red : isFocused ? colors.accent : colors.border,
+    backgroundColor: editable ? colors.card : colors.bgDeep,
     paddingHorizontal: 12,
     paddingVertical: multiline ? 12 : 14,
     minHeight: multiline ? numberOfLines * 20 + 24 : 44,
@@ -84,14 +84,14 @@ export const Input: React.FC<InputProps> = ({
 
   const getInputStyle = (): TextStyle => ({
     fontSize: 16,
-    color: Colors.gray[900],
+    color: colors.text,
     flex: 1,
     textAlignVertical: multiline ? 'top' : 'center',
   });
 
   const getErrorStyle = (): TextStyle => ({
     fontSize: 12,
-    color: Colors.primary[600],
+    color: colors.red,
     marginTop: 4,
   });
 
@@ -104,7 +104,7 @@ export const Input: React.FC<InputProps> = ({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={Colors.gray[400]}
+          placeholderTextColor={colors.textMuted}
           keyboardType={keyboardType}
           returnKeyType={returnKeyType}
           secureTextEntry={secureTextEntry}
