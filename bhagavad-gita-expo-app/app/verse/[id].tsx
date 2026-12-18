@@ -46,11 +46,18 @@ export default function VerseDetailScreen() {
               </View>
               <View style={styles.headerActions}>
                 <ActionButton
+                  icon="magnify"
+                  accessibilityLabel="Search verses"
+                  testID="verse-search-button"
+                  onPress={() => router.push('/search')}
+                />
+                <ActionButton
                   icon={isFav ? 'heart' : 'heart-outline'}
                   active={isFav}
+                  accessibilityLabel={isFav ? 'Remove from favorites' : 'Add to favorites'}
                   onPress={() => verseData && toggleFavorite(verseData.id)}
                 />
-                <ActionButton icon="share-variant" />
+                <ActionButton icon="share-variant" accessibilityLabel="Share verse" />
               </View>
             </View>
           </Animated.View>
