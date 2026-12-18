@@ -1,28 +1,47 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Switch, Pressable } from 'react-native';
-import Ionicons from '@expo/vector-icons/build/Ionicons';
-import { Card } from './ui/Card';
-import { Button } from './ui/Button';
+import React, { useContext } from 'react';
+import { View, Text, StyleSheet, Switch, Pressable } from 'react-native';
 import {
-  useTheme,
   useAccessibility,
   useResponsive,
   ThemeMode,
   ThemeModeValue,
 } from '../context/ResponsiveContext';
-import { FontSizePreference, FontSizePreferenceValue } from '../utils/accessibility';
-import { getAccessibilityProps, announceAction } from '../utils/accessibility';
+import { AppContext } from '../context/AppContext';
+import {
+  FontSizePreference,
+  FontSizePreferenceValue,
+  getAccessibilityProps,
+  announceAction,
+} from '../utils/accessibility';
+import { colors, radius, spacing } from '../theme/colors';
+import { fonts, fontSize } from '../theme/typography';
 
 export interface AccessibilitySettingsProps {
   onClose?: () => void;
 }
 
+const THEME_OPTIONS: Array<{ value: ThemeModeValue; label: string }> = [
+  { value: ThemeMode.LIGHT, label: 'Light' },
+  { value: ThemeMode.DARK, label: 'Dark' },
+  { value: ThemeMode.SYSTEM, label: 'System' },
+];
+
+const FONT_SIZE_OPTIONS: Array<{
+  value: FontSizePreferenceValue;
+  prefValue: 'small' | 'medium' | 'large';
+  label: string;
+  previewSize: number;
+}> = [
+  { value: FontSizePreference.SMALL, prefValue: 'small', label: 'Small', previewSize: 12.5 },
+  { value: FontSizePreference.MEDIUM, prefValue: 'medium', label: 'Medium', previewSize: 13.5 },
+  { value: FontSizePreference.LARGE, prefValue: 'large', label: 'Large', previewSize: 14.5 },
+];
+
 export const AccessibilitySettings: React.FC<AccessibilitySettingsProps> = ({ onClose }) => {
-  const theme = useTheme();
   const { state, actions } = useResponsive();
+  const appContext = useContext(AppContext);
   const {
     fontSizePreference,
-    isScreenReaderActive,
     reduceMotion,
     isHighContrast,
     setFontSizePreference,
@@ -32,16 +51,22 @@ export const AccessibilitySettings: React.FC<AccessibilitySettingsProps> = ({ on
 
   const handleThemeChange = (mode: ThemeModeValue) => {
     actions.setThemeMode(mode);
+    appContext?.actions.updateUserPreferences({ theme: mode });
     announceAction(`Theme changed to ${mode}`);
   };
 
-  const handleFontSizeChange = (size: FontSizePreferenceValue) => {
+  const handleFontSizeChange = (
+    size: FontSizePreferenceValue,
+    prefValue: 'small' | 'medium' | 'large'
+  ) => {
     setFontSizePreference(size);
+    appContext?.actions.updateUserPreferences({ fontSize: prefValue });
     announceAction(`Font size changed to ${size}`);
   };
 
   const handleHighContrastToggle = (enabled: boolean) => {
     setHighContrast(enabled);
+    appContext?.actions.updateUserPreferences({ highContrast: enabled });
     announceAction(enabled ? 'High contrast enabled' : 'High contrast disabled');
   };
 
@@ -50,321 +75,238 @@ export const AccessibilitySettings: React.FC<AccessibilitySettingsProps> = ({ on
     announceAction(enabled ? 'Reduce motion enabled' : 'Reduce motion disabled');
   };
 
-  const handleResetToDefaults = () => {
-    actions.resetToDefaults();
-    announceAction('Settings reset to defaults');
-  };
-
-  const styles = createStyles(theme);
-
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Header */}
+    <View style={styles.container} testID="accessibility-settings">
+      <View style={styles.dragHandle} />
+
       <View style={styles.header}>
-        <Text style={styles.title}>Accessibility Settings</Text>
-        {onClose && (
+        <Text style={styles.title}>Appearance</Text>
+        {onClose ? (
           <Pressable
             onPress={onClose}
-            style={styles.closeButton}
-            {...getAccessibilityProps('Close settings', 'Close accessibility settings', 'button')}
+            style={styles.doneButton}
+            testID="appearance-done-btn"
+            {...getAccessibilityProps('Done', 'Close appearance settings', 'button')}
           >
-            <Ionicons name="close" size={24} color={theme.colors.gray[600]} />
+            <Text style={styles.doneText}>Done</Text>
           </Pressable>
-        )}
+        ) : null}
       </View>
 
-      {/* Theme Settings */}
-      <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Theme</Text>
-        <Text style={styles.sectionDescription}>Choose your preferred color scheme</Text>
-
-        <View style={styles.optionGroup}>
-          {Object.values(ThemeMode).map(mode => (
-            <Pressable
-              key={mode}
-              onPress={() => handleThemeChange(mode)}
-              style={[styles.option, state.themeMode === mode && styles.optionSelected]}
-              {...getAccessibilityProps(`${mode} theme`, `Switch to ${mode} theme`, 'button', {
-                selected: state.themeMode === mode,
-              })}
-            >
-              <View style={styles.optionContent}>
-                <Text
-                  style={[
-                    styles.optionTitle,
-                    state.themeMode === mode && styles.optionTitleSelected,
-                  ]}
-                >
-                  {mode.charAt(0).toUpperCase() + mode.slice(1)}
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>Theme</Text>
+        <View style={styles.segmentedControl} accessibilityRole="radiogroup" accessibilityLabel="Theme">
+          {THEME_OPTIONS.map((option) => {
+            const isSelected = state.themeMode === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => handleThemeChange(option.value)}
+                style={[styles.segmentBtn, isSelected && styles.segmentBtnSelected]}
+                testID={`theme-option-${option.value}`}
+                {...getAccessibilityProps(
+                  `${option.label} theme`,
+                  `Switch to ${option.label} theme`,
+                  'button',
+                  { selected: isSelected }
+                )}
+              >
+                <Text style={[styles.segmentText, isSelected && styles.segmentTextSelected]}>
+                  {option.label}
                 </Text>
-                <Text
-                  style={[
-                    styles.optionDescription,
-                    state.themeMode === mode && styles.optionDescriptionSelected,
-                  ]}
-                >
-                  {mode === ThemeMode.LIGHT && 'Light background with dark text'}
-                  {mode === ThemeMode.DARK && 'Dark background with light text'}
-                  {mode === ThemeMode.SYSTEM && 'Follow system preference'}
-                </Text>
-              </View>
-              {state.themeMode === mode && (
-                <Ionicons name="checkmark-circle" size={24} color={theme.colors.primary[500]} />
-              )}
-            </Pressable>
-          ))}
+              </Pressable>
+            );
+          })}
         </View>
-      </Card>
+      </View>
 
-      {/* Font Size Settings */}
-      <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Font Size</Text>
-        <Text style={styles.sectionDescription}>Adjust text size for better readability</Text>
-
-        <View style={styles.optionGroup}>
-          {Object.values(FontSizePreference).map(size => (
-            <Pressable
-              key={size}
-              onPress={() => handleFontSizeChange(size)}
-              style={[styles.option, fontSizePreference === size && styles.optionSelected]}
-              {...getAccessibilityProps(
-                `${size} font size`,
-                `Change font size to ${size}`,
-                'button',
-                { selected: fontSizePreference === size }
-              )}
-            >
-              <View style={styles.optionContent}>
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>Font Size</Text>
+        <View style={styles.fontSizeRow} accessibilityRole="radiogroup" accessibilityLabel="Font Size">
+          {FONT_SIZE_OPTIONS.map((option) => {
+            const isSelected = fontSizePreference === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => handleFontSizeChange(option.value, option.prefValue)}
+                style={[styles.fontSizeBtn, isSelected && styles.fontSizeBtnSelected]}
+                testID={`font-size-option-${option.value}`}
+                {...getAccessibilityProps(
+                  `${option.label} font size`,
+                  `Change font size to ${option.label}`,
+                  'button',
+                  { selected: isSelected }
+                )}
+              >
                 <Text
                   style={[
-                    styles.optionTitle,
-                    fontSizePreference === size && styles.optionTitleSelected,
+                    styles.fontSizeText,
+                    { fontSize: option.previewSize },
+                    isSelected && styles.fontSizeTextSelected,
                   ]}
                 >
-                  {size.charAt(0).toUpperCase() + size.slice(1).replace('_', ' ')}
+                  {option.label}
                 </Text>
-                <Text
-                  style={[
-                    styles.optionDescription,
-                    fontSizePreference === size && styles.optionDescriptionSelected,
-                    {
-                      fontSize:
-                        size === FontSizePreference.SMALL
-                          ? 12
-                          : size === FontSizePreference.MEDIUM
-                            ? 14
-                            : size === FontSizePreference.LARGE
-                              ? 16
-                              : 18,
-                    },
-                  ]}
-                >
-                  Sample text at this size
-                </Text>
-              </View>
-              {fontSizePreference === size && (
-                <Ionicons name="checkmark-circle" size={24} color={theme.colors.primary[500]} />
-              )}
-            </Pressable>
-          ))}
+              </Pressable>
+            );
+          })}
         </View>
-      </Card>
+      </View>
 
-      {/* Accessibility Toggles */}
-      <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Visual Accessibility</Text>
-
-        <View style={styles.toggleGroup}>
-          <View style={styles.toggleItem}>
-            <View style={styles.toggleContent}>
-              <Text style={styles.toggleTitle}>High Contrast</Text>
-              <Text style={styles.toggleDescription}>Increase contrast for better visibility</Text>
-            </View>
-            <Switch
-              value={isHighContrast}
-              onValueChange={handleHighContrastToggle}
-              trackColor={{
-                false: theme.colors.gray[300],
-                true: theme.colors.primary[500],
-              }}
-              thumbColor={isHighContrast ? theme.colors.primary[600] : theme.colors.gray[50]}
-              {...getAccessibilityProps(
-                'High contrast toggle',
-                isHighContrast ? 'Disable high contrast' : 'Enable high contrast',
-                'switch',
-                { selected: isHighContrast }
-              )}
-            />
-          </View>
-
-          <View style={styles.toggleItem}>
-            <View style={styles.toggleContent}>
-              <Text style={styles.toggleTitle}>Reduce Motion</Text>
-              <Text style={styles.toggleDescription}>Minimize animations and transitions</Text>
-            </View>
-            <Switch
-              value={reduceMotion}
-              onValueChange={handleReduceMotionToggle}
-              trackColor={{
-                false: theme.colors.gray[300],
-                true: theme.colors.primary[500],
-              }}
-              thumbColor={reduceMotion ? theme.colors.primary[600] : theme.colors.gray[50]}
-              {...getAccessibilityProps(
-                'Reduce motion toggle',
-                reduceMotion ? 'Enable animations' : 'Reduce animations',
-                'switch',
-                { selected: reduceMotion }
-              )}
-            />
-          </View>
+      <View style={styles.togglesGroup}>
+        <View style={styles.toggleRow}>
+          <Text style={styles.toggleLabel}>High Contrast</Text>
+          <Switch
+            value={isHighContrast}
+            onValueChange={handleHighContrastToggle}
+            trackColor={{ false: colors.cardHover, true: colors.accent }}
+            thumbColor={isHighContrast ? colors.bg : colors.textMuted}
+            testID="high-contrast-switch"
+            {...getAccessibilityProps(
+              'High Contrast',
+              isHighContrast ? 'Disable high contrast' : 'Enable high contrast',
+              'switch',
+              { selected: isHighContrast }
+            )}
+          />
         </View>
-      </Card>
 
-      {/* Screen Reader Info */}
-      {isScreenReaderActive && (
-        <Card style={styles.section}>
-          <View style={styles.infoHeader}>
-            <Ionicons name="accessibility" size={24} color={theme.colors.primary[600]} />
-            <Text style={styles.sectionTitle}>Screen Reader Active</Text>
-          </View>
-          <Text style={styles.sectionDescription}>
-            Screen reader detected. The app is optimized for voice navigation with proper labels and
-            announcements for Sanskrit content.
-          </Text>
-        </Card>
-      )}
-
-      {/* Reset Button */}
-      <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Reset Settings</Text>
-        <Text style={styles.sectionDescription}>
-          Restore all accessibility settings to their default values
-        </Text>
-        <Button
-          title="Reset to Defaults"
-          onPress={handleResetToDefaults}
-          variant="secondary"
-          style={styles.resetButton}
-        />
-      </Card>
-
-      {/* Bottom Spacing */}
-      <View style={styles.bottomSpacing} />
-    </ScrollView>
+        <View style={styles.toggleRow}>
+          <Text style={styles.toggleLabel}>Reduce Motion</Text>
+          <Switch
+            value={reduceMotion}
+            onValueChange={handleReduceMotionToggle}
+            trackColor={{ false: colors.cardHover, true: colors.accent }}
+            thumbColor={reduceMotion ? colors.bg : colors.textMuted}
+            testID="reduce-motion-switch"
+            {...getAccessibilityProps(
+              'Reduce Motion',
+              reduceMotion ? 'Enable animations' : 'Reduce animations',
+              'switch',
+              { selected: reduceMotion }
+            )}
+          />
+        </View>
+      </View>
+    </View>
   );
 };
 
-const createStyles = (theme: any) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.gray[50],
-    },
-    content: {
-      paddingBottom: theme.spacing.xl,
-    },
-    header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.lg,
-    },
-    title: {
-      ...theme.typography.h3,
-      color: theme.colors.gray[800],
-    },
-    closeButton: {
-      padding: theme.spacing.xs,
-      minWidth: theme.touchTargets.medium,
-      minHeight: theme.touchTargets.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    section: {
-      marginHorizontal: theme.spacing.md,
-      marginBottom: theme.spacing.md,
-      padding: theme.spacing.lg,
-    },
-    sectionTitle: {
-      ...theme.typography.h5,
-      color: theme.colors.gray[800],
-      marginBottom: theme.spacing.xs,
-    },
-    sectionDescription: {
-      ...theme.typography.body2,
-      color: theme.colors.gray[600],
-      marginBottom: theme.spacing.md,
-    },
-    optionGroup: {
-      gap: theme.spacing.xs,
-    },
-    option: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: theme.spacing.md,
-      paddingHorizontal: theme.spacing.md,
-      borderRadius: theme.borderRadius.md,
-      backgroundColor: theme.colors.gray[50],
-      borderWidth: 2,
-      borderColor: 'transparent',
-      minHeight: theme.touchTargets.large,
-    },
-    optionSelected: {
-      backgroundColor: theme.colors.primary[50],
-      borderColor: theme.colors.primary[200],
-    },
-    optionContent: {
-      flex: 1,
-    },
-    optionTitle: {
-      ...theme.typography.body1,
-      color: theme.colors.gray[800],
-      marginBottom: 4,
-    },
-    optionTitleSelected: {
-      color: theme.colors.primary[700],
-    },
-    optionDescription: {
-      ...theme.typography.body2,
-      color: theme.colors.gray[600],
-    },
-    optionDescriptionSelected: {
-      color: theme.colors.primary[600],
-    },
-    toggleGroup: {
-      gap: theme.spacing.md,
-    },
-    toggleItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingVertical: theme.spacing.sm,
-    },
-    toggleContent: {
-      flex: 1,
-      marginRight: theme.spacing.md,
-    },
-    toggleTitle: {
-      ...theme.typography.body1,
-      color: theme.colors.gray[800],
-      marginBottom: 4,
-    },
-    toggleDescription: {
-      ...theme.typography.body2,
-      color: theme.colors.gray[600],
-    },
-    infoHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: theme.spacing.sm,
-    },
-    resetButton: {
-      marginTop: theme.spacing.md,
-      alignSelf: 'flex-start',
-    },
-    bottomSpacing: {
-      height: theme.spacing.xl,
-    },
-  });
+const styles = StyleSheet.create({
+  container: {
+    width: '100%',
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginBottom: spacing.lg,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xl,
+  },
+  title: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 20,
+    color: colors.text,
+  },
+  doneButton: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  doneText: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.body,
+    color: colors.accent,
+  },
+  section: {
+    marginBottom: spacing.xl,
+  },
+  sectionLabel: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.textMuted,
+    marginBottom: spacing.sm,
+  },
+  segmentedControl: {
+    flexDirection: 'row',
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.xl,
+    padding: 4,
+    gap: 4,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentBtnSelected: {
+    backgroundColor: colors.accent,
+  },
+  segmentText: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 13.5,
+    color: colors.textMuted,
+  },
+  segmentTextSelected: {
+    color: colors.bg,
+  },
+  fontSizeRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  fontSizeBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: radius.xl,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fontSizeBtnSelected: {
+    backgroundColor: colors.cardHover,
+    borderColor: colors.accent,
+  },
+  fontSizeText: {
+    fontFamily: fonts.body,
+    color: colors.textMuted,
+  },
+  fontSizeTextSelected: {
+    fontFamily: fonts.bodySemiBold,
+    color: colors.accent,
+  },
+  togglesGroup: {
+    gap: 12,
+    paddingTop: spacing.xs,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: radius.xl,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+  },
+  toggleLabel: {
+    fontFamily: fonts.body,
+    fontSize: fontSize.body,
+    color: colors.text,
+  },
+});
