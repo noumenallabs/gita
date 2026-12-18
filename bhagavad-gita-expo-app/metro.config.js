@@ -24,9 +24,7 @@ config.resolver = {
     '@components': './src/components',
     '@utils': './src/utils',
     '@types': './src/types',
-    '@constants': './src/constants',
     '@data': './src/data',
-    '@tw': './src/tw',
   },
 };
 
