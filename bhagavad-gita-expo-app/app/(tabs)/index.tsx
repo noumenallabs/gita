@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -9,13 +9,49 @@ import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { ChapterPill } from '../../src/components/ChapterPill';
+import { ActionButton } from '../../src/components/ActionButton';
 import { useChapters, useDailyVerse } from '../../src/hooks/useGitaData';
+import { useFavorites } from '../../src/hooks/useFavorites';
+import { shareVerse } from '../../src/utils/shareVerse';
+
+const TOAST_DURATION_MS = 2500;
 
 export default function HomeScreen() {
   const router = useRouter();
   const { data: chapters, isLoading: chaptersLoading } = useChapters();
   const { data: dailyVerse, isLoading: verseLoading } = useDailyVerse();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const verse = dailyVerse?.verse;
+  const isDailyFav = verse ? isFavorite(verse.id) : false;
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showToast = useCallback((message: string) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToastMessage(message);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, TOAST_DURATION_MS);
+  }, []);
+
+  const handleShareDailyVerse = useCallback(async () => {
+    if (!verse) return;
+    const result = await shareVerse(verse);
+    if (result === 'copied') {
+      showToast(`Verse ${verse.chapter}.${verse.verse} copied`);
+    }
+  }, [verse, showToast]);
 
   return (
     <View style={styles.screen}>
@@ -48,10 +84,42 @@ export default function HomeScreen() {
                     <Text style={styles.sanskrit} numberOfLines={4}>{verse.sanskrit}</Text>
                     <Text style={styles.transliteration} numberOfLines={3}>{verse.transliteration}</Text>
                     <Text style={styles.english} numberOfLines={4}>{verse.translations?.english || ''}</Text>
-                    <Pressable style={styles.readMore} onPress={() => router.push(`/verse/${verse.chapter}-${verse.verse}`)}>
-                      <Text style={styles.readMoreText}>Read full verse</Text>
-                      <MaterialCommunityIcons name="arrow-right" size={14} color={colors.accent} />
-                    </Pressable>
+                    <View style={styles.cardFooter}>
+                      <Pressable
+                        style={styles.readMore}
+                        onPress={() => router.push(`/verse/${verse.chapter}-${verse.verse}`)}
+                      >
+                        <Text style={styles.readMoreText}>Read full verse</Text>
+                        <MaterialCommunityIcons name="arrow-right" size={14} color={colors.accent} />
+                      </Pressable>
+                      <View style={styles.cardActions}>
+                        <ActionButton
+                          icon={isDailyFav ? 'heart' : 'heart-outline'}
+                          active={isDailyFav}
+                          size={20}
+                          accessibilityLabel={
+                            isDailyFav
+                              ? 'Remove daily verse from favorites'
+                              : 'Favorite daily verse'
+                          }
+                          onPress={() => toggleFavorite(verse.id)}
+                        />
+                        <ActionButton
+                          icon="share-variant"
+                          size={20}
+                          accessibilityLabel="Share daily verse"
+                          onPress={handleShareDailyVerse}
+                        />
+                      </View>
+                    </View>
+                    {toastMessage && (
+                      <View style={styles.toastWrap} accessibilityLiveRegion="polite">
+                        <View style={styles.toastPill} accessibilityRole="alert">
+                          <MaterialCommunityIcons name="check" size={14} color={colors.accent} />
+                          <Text style={styles.toastText}>{toastMessage}</Text>
+                        </View>
+                      </View>
+                    )}
                   </>
                 ) : (
                   <View style={styles.loadingWrap}>
@@ -107,8 +175,28 @@ const styles = StyleSheet.create({
   sanskrit: { fontFamily: 'serif', fontSize: fontSize.sanskrit, color: colors.text, lineHeight: fontSize.sanskrit * lh.sanskritTight, marginBottom: 10 },
   transliteration: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textSoft, lineHeight: fontSize.body * lh.relaxed, fontStyle: 'italic', marginBottom: 10 },
   english: { fontFamily: fonts.body, fontSize: fontSize.bodyLarge, color: colors.text, lineHeight: fontSize.bodyLarge * lh.relaxed, marginBottom: 14 },
+  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  cardActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   readMore: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   readMoreText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
+  toastWrap: { alignItems: 'center', marginTop: 12 },
+  toastPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(30,21,10,0.95)',
+    borderWidth: 1,
+    borderColor: 'rgba(212,162,76,0.4)',
+  },
+  toastText: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.small,
+    color: colors.text,
+    letterSpacing: 0.3,
+  },
   loadingWrap: { padding: spacing.xxxl, alignItems: 'center', gap: 8 },
   loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
   sectionHeader: { paddingHorizontal: spacing.lg, marginTop: 28, marginBottom: 14 },
