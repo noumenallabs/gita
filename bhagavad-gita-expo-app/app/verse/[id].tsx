@@ -10,7 +10,9 @@ import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
-import { useVerse } from '../../src/hooks/useGitaData';
+import { ErrorStateCard } from '../../src/components/ErrorStateCard';
+import { OfflineBanner } from '../../src/components/OfflineBanner';
+import { useVerse, OfflineDataUnavailableError } from '../../src/hooks/useGitaData';
 import { useFavorites } from '../../src/hooks/useFavorites';
 
 export default function VerseDetailScreen() {
@@ -20,9 +22,17 @@ export default function VerseDetailScreen() {
   const { isFavorite, toggleFavorite } = useFavorites();
 
   const [chapter, verse] = (params.id || '2-47').split('-').map(Number);
-  const { data: verseData, isLoading } = useVerse(chapter, verse);
+  const {
+    data: verseData,
+    isLoading,
+    error,
+    refetch,
+    isRefetching,
+    isOfflineFallback,
+  } = useVerse(chapter, verse);
 
   const isFav = verseData ? isFavorite(verseData.id) : false;
+  const isOfflineMiss = error instanceof OfflineDataUnavailableError;
 
   return (
     <View style={styles.screen}>
@@ -55,11 +65,30 @@ export default function VerseDetailScreen() {
             </View>
           </Animated.View>
 
+          <OfflineBanner
+            visible={isOfflineFallback && Boolean(verseData)}
+            onRetry={() => refetch()}
+            isRetrying={isRefetching}
+            message="Offline mode · Showing bundled verse"
+          />
+
           {isLoading ? (
             <View style={styles.loadingWrap}>
               <Text style={styles.loadingText}>Loading verse...</Text>
             </View>
-          ) : verseData ? (
+          ) : error || !verseData ? (
+            <ErrorStateCard
+              title="Verse unavailable right now"
+              message={
+                isOfflineMiss
+                  ? `Verse ${chapter}.${verse} isn't in the offline bundle yet. Reconnect to the internet and tap Retry to load it.`
+                  : "We couldn't load this verse. Check your connection and tap Retry."
+              }
+              onRetry={() => refetch()}
+              isRetrying={isRefetching}
+              testID="verse-detail-error"
+            />
+          ) : (
             <>
               {/* Sanskrit Block */}
               <Animated.View entering={FadeInDown.delay(100).duration(400)}>
@@ -118,11 +147,6 @@ export default function VerseDetailScreen() {
                 </View>
               </Animated.View>
             </>
-          ) : (
-            <View style={styles.loadingWrap}>
-              <MaterialCommunityIcons name="cloud-off-outline" size={32} color={colors.textMuted} />
-              <Text style={styles.loadingText}>Could not load verse</Text>
-            </View>
           )}
 
           {/* Verse Navigation */}
