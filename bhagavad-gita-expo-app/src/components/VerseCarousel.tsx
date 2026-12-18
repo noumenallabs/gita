@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { colors, radius, spacing } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
+import { radius, spacing, ThemePalette } from '../theme/colors';
 import { fonts, fontSize, lineHeight as lh } from '../theme/typography';
 
 interface VerseItem {
@@ -18,6 +19,9 @@ interface VerseCarouselProps {
 }
 
 export function VerseCarousel({ verses, onSelect }: VerseCarouselProps) {
+  const { palette } = useTheme();
+  const styles = useMemo(() => createStyles(palette), [palette]);
+
   return (
     <ScrollView
       horizontal
@@ -28,7 +32,7 @@ export function VerseCarousel({ verses, onSelect }: VerseCarouselProps) {
       style={styles.scroll}
     >
       {verses.map((v, i) => (
-        <CarouselCard key={v.id} verse={v} index={i} onSelect={onSelect} />
+        <CarouselCard key={v.id} verse={v} index={i} onSelect={onSelect} styles={styles} />
       ))}
     </ScrollView>
   );
@@ -36,12 +40,13 @@ export function VerseCarousel({ verses, onSelect }: VerseCarouselProps) {
 
 function CarouselCard({
   verse,
-  index,
   onSelect,
+  styles,
 }: {
   verse: VerseItem;
   index: number;
   onSelect?: (v: VerseItem) => void;
+  styles: ReturnType<typeof createStyles>;
 }) {
   const scale = useSharedValue(1);
 
@@ -77,56 +82,57 @@ function CarouselCard({
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: {
-    marginHorizontal: -spacing.lg,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg,
-    gap: 12,
-  },
-  card: {
-    width: 280,
-  },
-  cardInner: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    minHeight: 180,
-    shadowColor: colors.accent,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.1,
-    shadowRadius: 30,
-    elevation: 0,
-  },
-  cardBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.accentSoft,
-    borderWidth: 1,
-    borderColor: 'rgba(92,184,150,0.12)',
-    borderRadius: radius.full,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    marginBottom: 12,
-  },
-  badgeText: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: fontSize.small,
-    color: colors.accent,
-  },
-  sanskrit: {
-    fontFamily: 'serif',
-    fontSize: fontSize.sanskrit,
-    color: colors.text,
-    lineHeight: fontSize.sanskrit * lh.sanskritTight,
-    marginBottom: 10,
-  },
-  english: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.body,
-    color: colors.textSoft,
-    lineHeight: fontSize.body * lh.relaxed,
-  },
-});
+const createStyles = (palette: ThemePalette) =>
+  StyleSheet.create({
+    scroll: {
+      marginHorizontal: -spacing.lg,
+    },
+    scrollContent: {
+      paddingHorizontal: spacing.lg,
+      gap: 12,
+    },
+    card: {
+      width: 280,
+    },
+    cardInner: {
+      backgroundColor: palette.surfaceContainer,
+      borderWidth: 1,
+      borderColor: palette.outline,
+      borderRadius: radius.xl,
+      padding: spacing.xl,
+      minHeight: 180,
+      shadowColor: palette.cardShadowColor,
+      shadowOffset: { width: 0, height: palette.isDark ? 0 : 2 },
+      shadowOpacity: palette.isDark ? 0.1 : palette.cardShadowOpacity,
+      shadowRadius: palette.isDark ? 30 : 12,
+      elevation: palette.isDark ? 0 : 1,
+    },
+    cardBadge: {
+      alignSelf: 'flex-start',
+      backgroundColor: palette.primaryContainer,
+      borderWidth: 1,
+      borderColor: palette.outline,
+      borderRadius: radius.full,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      marginBottom: 12,
+    },
+    badgeText: {
+      fontFamily: fonts.bodySemiBold,
+      fontSize: fontSize.small,
+      color: palette.onPrimaryContainer,
+    },
+    sanskrit: {
+      fontFamily: 'serif',
+      fontSize: fontSize.sanskrit,
+      color: palette.onSurface,
+      lineHeight: fontSize.sanskrit * lh.sanskritTight,
+      marginBottom: 10,
+    },
+    english: {
+      fontFamily: fonts.body,
+      fontSize: fontSize.body,
+      color: palette.onSurfaceVariant,
+      lineHeight: fontSize.body * lh.relaxed,
+    },
+  });

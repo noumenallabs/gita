@@ -1,115 +1,132 @@
-import React, { createContext, useContext, ReactNode } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  ReactNode,
+} from 'react';
 import { useColorScheme } from 'react-native';
-import { useAppContext } from './AppContext';
-import {
-  Theme,
-  LightTheme,
-  DarkTheme,
-  HighContrastLightTheme,
-  HighContrastDarkTheme,
-  createTheme,
-} from '../constants/theme';
-import { FontSizePreference } from '../utils/accessibility';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { palettes, ResolvedThemeMode, ThemeMode, ThemePalette } from '../theme/colors';
 
-interface ThemeContextType {
-  theme: Theme;
+export const THEME_STORAGE_KEY = '@bhagavad_gita:reading_theme';
+
+const VALID_THEME_MODES: readonly ThemeMode[] = ['system', 'dark', 'light', 'sepia'];
+const SURFACE_CYCLE_ORDER: readonly ResolvedThemeMode[] = ['dark', 'light', 'sepia'];
+
+function isValidThemeMode(value: string | null): value is ThemeMode {
+  return value !== null && (VALID_THEME_MODES as readonly string[]).includes(value);
+}
+
+export interface ReadingThemeContextType {
+  mode: ThemeMode;
+  resolvedMode: ResolvedThemeMode;
+  palette: ThemePalette;
+  colors: ThemePalette;
   isDark: boolean;
-  isHighContrast: boolean;
-  toggleTheme: () => void;
-  setHighContrast: (enabled: boolean) => void;
-  setFontSizePreference: (size: keyof typeof FontSizePreference) => void;
+  isThemeLoaded: boolean;
+  statusBarStyle: 'light' | 'dark';
+  setThemeMode: (mode: ThemeMode) => Promise<void>;
+  cycleReadingSurface: () => Promise<void>;
+  toggleTheme: () => Promise<void>;
 }
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const ThemeContext = createContext<ReadingThemeContextType | undefined>(undefined);
 
-interface ThemeProviderProps {
+interface ReadingThemeProviderProps {
   children: ReactNode;
+  initialMode?: ThemeMode;
 }
 
-export function ThemeProvider({ children }: ThemeProviderProps) {
+export function ReadingThemeProvider({
+  children,
+  initialMode = 'system',
+}: ReadingThemeProviderProps) {
   const systemColorScheme = useColorScheme();
-  const { state, actions } = useAppContext();
+  const [mode, setMode] = useState<ThemeMode>(initialMode);
+  const [isThemeLoaded, setIsThemeLoaded] = useState(false);
 
-  // Determine if we should use dark theme
-  const shouldUseDarkTheme = () => {
-    if (state.userPreferences.theme === 'system') {
-      return systemColorScheme === 'dark';
-    }
-    return state.userPreferences.theme === 'dark';
-  };
+  useEffect(() => {
+    let isMounted = true;
 
-  const isDark = shouldUseDarkTheme();
-  const isHighContrast = state.userPreferences.highContrast || false;
-  const fontSizePreference = state.userPreferences.fontSize || 'medium';
-
-  // Create the appropriate theme
-  const getTheme = (): Theme => {
-    const fontSizePref =
-      FontSizePreference[fontSizePreference.toUpperCase() as keyof typeof FontSizePreference];
-
-    if (isHighContrast) {
-      return isDark
-        ? createTheme(true, true, fontSizePref)
-        : createTheme(false, true, fontSizePref);
+    async function loadSavedTheme() {
+      try {
+        const stored = await AsyncStorage.getItem(THEME_STORAGE_KEY);
+        if (isMounted && isValidThemeMode(stored)) {
+          setMode(stored);
+        }
+      } catch {
+        // Ignore storage read errors and fall back to default mode
+      } finally {
+        if (isMounted) {
+          setIsThemeLoaded(true);
+        }
+      }
     }
 
-    return isDark
-      ? createTheme(true, false, fontSizePref)
-      : createTheme(false, false, fontSizePref);
-  };
+    loadSavedTheme();
 
-  const theme = getTheme();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
-  const toggleTheme = async () => {
-    const currentTheme = state.userPreferences.theme;
-    let newTheme: 'light' | 'dark' | 'system';
-
-    // Cycle through: light -> dark -> system -> light
-    switch (currentTheme) {
-      case 'light':
-        newTheme = 'dark';
-        break;
-      case 'dark':
-        newTheme = 'system';
-        break;
-      case 'system':
-      default:
-        newTheme = 'light';
-        break;
+  const resolvedMode: ResolvedThemeMode = useMemo(() => {
+    if (mode === 'system') {
+      return systemColorScheme === 'light' ? 'light' : 'dark';
     }
+    return mode;
+  }, [mode, systemColorScheme]);
 
-    await actions.updateUserPreferences({ theme: newTheme });
-  };
+  const palette = palettes[resolvedMode];
 
-  const setHighContrast = async (enabled: boolean) => {
-    await actions.updateUserPreferences({ highContrast: enabled });
-  };
+  const setThemeMode = useCallback(async (nextMode: ThemeMode) => {
+    setMode(nextMode);
+    try {
+      await AsyncStorage.setItem(THEME_STORAGE_KEY, nextMode);
+    } catch {
+      // Non-fatal: keep in-memory selection even if storage write fails
+    }
+  }, []);
 
-  const setFontSizePreference = async (size: keyof typeof FontSizePreference) => {
-    await actions.updateUserPreferences({ fontSize: size.toLowerCase() as any });
-  };
+  const cycleReadingSurface = useCallback(async () => {
+    const currentIndex = SURFACE_CYCLE_ORDER.indexOf(resolvedMode);
+    const nextSurface = SURFACE_CYCLE_ORDER[(currentIndex + 1) % SURFACE_CYCLE_ORDER.length];
+    await setThemeMode(nextSurface);
+  }, [resolvedMode, setThemeMode]);
 
-  const contextValue: ThemeContextType = {
-    theme,
-    isDark,
-    isHighContrast,
-    toggleTheme,
-    setHighContrast,
-    setFontSizePreference,
-  };
+  const contextValue = useMemo<ReadingThemeContextType>(
+    () => ({
+      mode,
+      resolvedMode,
+      palette,
+      colors: palette,
+      isDark: palette.isDark,
+      isThemeLoaded,
+      statusBarStyle: palette.statusBarStyle,
+      setThemeMode,
+      cycleReadingSurface,
+      toggleTheme: cycleReadingSurface,
+    }),
+    [mode, resolvedMode, palette, isThemeLoaded, setThemeMode, cycleReadingSurface]
+  );
 
   return <ThemeContext.Provider value={contextValue}>{children}</ThemeContext.Provider>;
 }
 
-export function useTheme(): ThemeContextType {
+export function useTheme(): ReadingThemeContextType {
   const context = useContext(ThemeContext);
 
   if (context === undefined) {
-    throw new Error('useTheme must be used within a ThemeProvider');
+    throw new Error('useTheme must be used within a ReadingThemeProvider');
   }
 
   return context;
 }
 
-// Export the context for advanced use cases
+// Backward-compatible alias for existing tests
+export const ThemeProvider = ReadingThemeProvider;
 export { ThemeContext };
+export type { ThemeMode, ResolvedThemeMode, ThemePalette };
