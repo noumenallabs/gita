@@ -1,18 +1,29 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { colors, radius, spacing } from '../theme/colors';
+import { colors, radius } from '../theme/colors';
 import { fonts, fontSize } from '../theme/typography';
 
 interface ChapterPillProps {
   number: number;
   name: string;
   verseCount: number;
+  versesRead?: number;
+  progressPercent?: number;
   onPress?: () => void;
 }
 
-export function ChapterPill({ number, name, verseCount, onPress }: ChapterPillProps) {
+export function ChapterPill({
+  number,
+  name,
+  verseCount,
+  versesRead = 0,
+  progressPercent = 0,
+  onPress,
+}: ChapterPillProps) {
   const scale = useSharedValue(1);
+  const clampedPercent = Math.min(100, Math.max(0, Math.round(progressPercent)));
+  const hasProgress = versesRead > 0;
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -23,18 +34,25 @@ export function ChapterPill({ number, name, verseCount, onPress }: ChapterPillPr
       <Pressable
         style={styles.inner}
         onPressIn={() => {
-          scale.value = withSpring(0.96, { damping: 15 });
+          scale.set(withSpring(0.96, { damping: 15 }));
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, { damping: 15 });
+          scale.set(withSpring(1, { damping: 15 }));
         }}
         onPress={onPress}
       >
-        <Text style={styles.chapterLabel}>CH.{number}</Text>
-        <Text style={styles.name} numberOfLines={2}>
-          {name}
-        </Text>
-        <Text style={styles.verseCount}>{verseCount} verses</Text>
+        <View style={styles.body}>
+          <Text style={styles.chapterLabel}>CH.{number}</Text>
+          <Text style={styles.name} numberOfLines={2}>
+            {name}
+          </Text>
+          <Text style={styles.verseCount}>
+            {hasProgress ? `${versesRead} / ${verseCount} verses` : `${verseCount} verses`}
+          </Text>
+        </View>
+        <View style={hasProgress ? styles.progressTrack : styles.progressSpacer}>
+          {hasProgress && <View style={[styles.progressFill, { width: `${clampedPercent}%` }]} />}
+        </View>
       </Pressable>
     </Animated.View>
   );
@@ -42,15 +60,20 @@ export function ChapterPill({ number, name, verseCount, onPress }: ChapterPillPr
 
 const styles = StyleSheet.create({
   card: {
-    width: 140,
+    width: 142,
   },
   inner: {
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.xl,
-    padding: spacing.lg,
-    minHeight: 120,
+    minHeight: 124,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  body: {
+    padding: 14,
+    flex: 1,
     justifyContent: 'space-between',
   },
   chapterLabel: {
@@ -70,6 +93,20 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: fontSize.small,
     color: colors.textMuted,
-    marginTop: 4,
+    marginTop: 6,
+  },
+  progressTrack: {
+    width: '100%',
+    height: 4,
+    backgroundColor: colors.accentMedium,
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: colors.accent,
+  },
+  progressSpacer: {
+    width: '100%',
+    height: 4,
+    backgroundColor: 'transparent',
   },
 });
