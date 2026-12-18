@@ -39,11 +39,16 @@ export default function VerseDetailScreen() {
               <Pressable style={styles.backBtn} onPress={() => router.back()}>
                 <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
               </Pressable>
-              <View style={styles.headerBadge}>
+              <Pressable
+                style={({ pressed }) => [styles.headerBadge, pressed && styles.headerBadgePressed]}
+                onPress={() => router.push(`/chapter/${chapter}`)}
+                accessibilityRole="button"
+                accessibilityLabel={`Open Chapter ${chapter} overview`}
+              >
                 <Text style={styles.headerBadgeText}>
                   {chapter}.{verse}
                 </Text>
-              </View>
+              </Pressable>
               <View style={styles.headerActions}>
                 <ActionButton
                   icon={isFav ? 'heart' : 'heart-outline'}
@@ -191,6 +196,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     paddingHorizontal: 12,
     paddingVertical: 4,
+  },
+  headerBadgePressed: {
+    opacity: 0.75,
   },
   headerBadgeText: {
     fontFamily: fonts.bodySemiBold,
