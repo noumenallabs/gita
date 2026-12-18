@@ -50,6 +50,15 @@ export {
 // Daily shloka hooks (legacy - now using useDailyVerse from useGitaData)
 export { useDailyShloka, useCurrentDailyShloka } from './useDailyShloka';
 
+// Responsive breakpoint hooks
+export {
+  useBreakpoint,
+  getBreakpoint,
+  BREAKPOINTS,
+  type Breakpoint,
+  type BreakpointInfo,
+} from './useBreakpoint';
+
 // Splash screen hooks
 export {
   useSplashScreen,
