@@ -2,6 +2,7 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../../src/theme/colors';
+import { fonts, fontSize } from '../../src/theme/typography';
 import { Platform, StyleSheet } from 'react-native';
 
 export default function TabLayout() {
@@ -76,13 +77,13 @@ const styles = StyleSheet.create({
     backgroundColor: `${colors.bgDeep}e6`,
     borderTopColor: `${colors.border}80`,
     borderTopWidth: 1,
-    height: Platform.OS === 'web' ? 64 : 80,
-    paddingBottom: Platform.OS === 'web' ? 8 : 24,
-    paddingTop: 8,
+    height: Platform.OS === 'web' ? 68 : 82,
+    paddingBottom: Platform.OS === 'web' ? 10 : 24,
+    paddingTop: 6,
   },
   tabLabel: {
-    fontSize: 10,
-    fontFamily: 'CormorantGaramond-SemiBold',
-    letterSpacing: 0.5,
+    fontSize: fontSize.micro,
+    fontFamily: fonts.uiSemiBold,
+    letterSpacing: 0.2,
   },
 });

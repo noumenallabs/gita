@@ -5,7 +5,18 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { colors, radius, spacing } from '../../src/theme/colors';
-import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
+import {
+  EDITORIAL_MAX_WIDTH,
+  fonts,
+  fontSize,
+  lineHeight as lh,
+  tabularNums,
+} from '../../src/theme/typography';
+import {
+  getSanskritTextProps,
+  getTranslationTextProps,
+  getTransliterationTextProps,
+} from '../../src/utils/textOptimization';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { TranslationTabs } from '../../src/components/TranslationTabs';
@@ -62,11 +73,16 @@ export default function VerseDetailScreen() {
           ) : verseData ? (
             <>
               {/* Sanskrit Block */}
-              <Animated.View entering={FadeInDown.delay(100).duration(400)}>
+              <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.editorialSection}>
                 <View style={cardStyle()}>
                   <View style={styles.sanskritBlock}>
-                    <Text style={styles.sanskrit}>{verseData.sanskrit}</Text>
-                    <Text style={styles.transliteration}>{verseData.transliteration}</Text>
+                    <Text {...getSanskritTextProps()} style={styles.sanskrit}>
+                      {verseData.sanskrit}
+                    </Text>
+                    <View style={styles.shlokaDivider} />
+                    <Text {...getTransliterationTextProps()} style={styles.transliteration}>
+                      {verseData.transliteration}
+                    </Text>
                   </View>
                 </View>
               </Animated.View>
@@ -89,7 +105,7 @@ export default function VerseDetailScreen() {
                   <View style={cardStyle()}>
                     <View style={styles.translationContent}>
                       {activeTab !== 'commentary' ? (
-                        <Text style={styles.translationText}>
+                        <Text {...getTranslationTextProps()} style={styles.translationText}>
                           {activeTab === 'meaning'
                             ? verseData.translations?.english || ''
                             : verseData.translations?.wordByWord || ''}
@@ -97,14 +113,16 @@ export default function VerseDetailScreen() {
                       ) : (
                         verseData.commentaries?.map((c, i) => (
                           <View key={c.authorKey + i} style={{ marginBottom: 24 }}>
-                            <Text style={{ fontFamily: fonts.bodySemiBold, color: colors.accent, marginBottom: 8, fontSize: fontSize.body }}>
-                              {c.displayName}
-                            </Text>
-                            <Text style={styles.translationText}>
+                            <Text style={styles.commentaryAuthor}>{c.displayName}</Text>
+                            <Text {...getTranslationTextProps()} style={styles.translationText}>
                               {c.translations.englishCommentary || c.translations.english || c.translations.hindi}
                             </Text>
                           </View>
-                        )) || <Text style={styles.translationText}>No commentaries available.</Text>
+                        )) || (
+                          <Text {...getTranslationTextProps()} style={styles.translationText}>
+                            No commentaries available.
+                          </Text>
+                        )
                       )}
                     </View>
                   </View>
@@ -187,15 +205,16 @@ const styles = StyleSheet.create({
     marginLeft: 12,
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(92,184,150,0.12)',
+    borderColor: 'rgba(212,162,76,0.22)',
     borderRadius: radius.full,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 4,
   },
   headerBadgeText: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: fontSize.small,
+    fontFamily: fonts.uiSemiBold,
+    fontSize: fontSize.ui,
     color: colors.accent,
+    fontVariant: tabularNums,
   },
   headerActions: {
     flex: 1,
@@ -209,42 +228,64 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   loadingText: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.body,
+    fontFamily: fonts.ui,
+    fontSize: fontSize.ui,
     color: colors.textMuted,
   },
+  editorialSection: {
+    paddingHorizontal: spacing.lg,
+    width: '100%',
+    maxWidth: EDITORIAL_MAX_WIDTH,
+    alignSelf: 'center',
+  },
   sanskritBlock: {
-    padding: spacing.xxl,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xxl,
     alignItems: 'center',
   },
   sanskrit: {
-    fontFamily: 'serif',
+    fontFamily: fonts.sanskrit,
     fontSize: fontSize.sanskrit,
     color: colors.text,
-    lineHeight: fontSize.sanskrit * lh.sanskrit,
+    lineHeight: Math.round(fontSize.sanskrit * lh.sanskrit),
+    letterSpacing: 0.2,
     textAlign: 'center',
-    marginBottom: 16,
+  },
+  shlokaDivider: {
+    width: 48,
+    height: 1,
+    backgroundColor: 'rgba(212, 162, 76, 0.35)',
+    marginVertical: 20,
   },
   transliteration: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.body,
+    fontFamily: fonts.bodyItalic,
+    fontSize: fontSize.verse,
     color: colors.textSoft,
     textAlign: 'center',
-    lineHeight: fontSize.body * lh.relaxed,
-    fontStyle: 'italic',
+    lineHeight: Math.round(fontSize.verse * 1.55),
+    letterSpacing: 0.25,
   },
   translationSection: {
     paddingHorizontal: spacing.lg,
     marginTop: 20,
+    width: '100%',
+    maxWidth: EDITORIAL_MAX_WIDTH,
+    alignSelf: 'center',
   },
   translationContent: {
     padding: spacing.xl,
+  },
+  commentaryAuthor: {
+    fontFamily: fonts.uiSemiBold,
+    color: colors.accent,
+    marginBottom: 8,
+    fontSize: fontSize.ui,
   },
   translationText: {
     fontFamily: fonts.body,
     fontSize: fontSize.verse,
     color: colors.text,
-    lineHeight: fontSize.verse * lh.relaxed,
+    lineHeight: Math.round(fontSize.verse * lh.relaxed),
   },
   actionBar: {
     flexDirection: 'row',
@@ -258,6 +299,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
     marginTop: 16,
+    width: '100%',
+    maxWidth: EDITORIAL_MAX_WIDTH,
+    alignSelf: 'center',
   },
   navBtn: {
     flexDirection: 'row',
@@ -266,8 +310,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   navBtnText: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.body,
+    fontFamily: fonts.uiSemiBold,
+    fontSize: fontSize.ui,
     color: colors.textMuted,
   },
 });
