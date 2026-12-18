@@ -152,6 +152,14 @@ export {
   truncateText,
 } from './textOptimization';
 
+// Verse sharing and copy utilities
+export {
+  formatVerseForShare,
+  shareVerse,
+  copyVerse,
+  type ShareVerseResult,
+} from './shareVerse';
+
 // Re-export types for convenience
 export type {
   Shloka,

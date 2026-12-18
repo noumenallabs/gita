@@ -5,11 +5,12 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-na
 import { colors, radius } from '../theme/colors';
 
 interface ActionButtonProps {
-  icon: string;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   onPress?: () => void;
   active?: boolean;
   activeColor?: string;
   size?: number;
+  accessibilityLabel?: string;
 }
 
 export function ActionButton({
@@ -18,8 +19,10 @@ export function ActionButton({
   active = false,
   activeColor = colors.red,
   size = 22,
+  accessibilityLabel,
 }: ActionButtonProps) {
   const scale = useSharedValue(1);
+  const isDisabled = !onPress;
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -29,16 +32,26 @@ export function ActionButton({
     <Animated.View style={animStyle}>
       <Pressable
         style={styles.btn}
+        disabled={isDisabled}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ disabled: isDisabled }}
         onPressIn={() => {
-          scale.value = withSpring(0.85, { damping: 15 });
+          if (!isDisabled) {
+            // eslint-disable-next-line react-hooks/immutability
+            scale.value = withSpring(0.85, { damping: 15 });
+          }
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, { damping: 15 });
+          if (!isDisabled) {
+            // eslint-disable-next-line react-hooks/immutability
+            scale.value = withSpring(1, { damping: 15 });
+          }
         }}
         onPress={onPress}
       >
         <MaterialCommunityIcons
-          name={icon as any}
+          name={icon}
           size={size}
           color={active ? activeColor : colors.textMuted}
         />

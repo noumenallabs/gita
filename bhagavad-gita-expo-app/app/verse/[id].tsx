@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -12,17 +12,57 @@ import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
 import { useVerse } from '../../src/hooks/useGitaData';
 import { useFavorites } from '../../src/hooks/useFavorites';
+import { copyVerse, shareVerse } from '../../src/utils/shareVerse';
+
+const TOAST_DURATION_MS = 2500;
 
 export default function VerseDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('meaning');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { isFavorite, toggleFavorite } = useFavorites();
 
   const [chapter, verse] = (params.id || '2-47').split('-').map(Number);
   const { data: verseData, isLoading } = useVerse(chapter, verse);
 
   const isFav = verseData ? isFavorite(verseData.id) : false;
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showToast = useCallback((message: string) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToastMessage(message);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, TOAST_DURATION_MS);
+  }, []);
+
+  const handleCopy = useCallback(async () => {
+    if (!verseData) return;
+    const copied = await copyVerse(verseData);
+    if (copied) {
+      showToast(`Verse ${verseData.chapter}.${verseData.verse} copied`);
+    }
+  }, [verseData, showToast]);
+
+  const handleShare = useCallback(async () => {
+    if (!verseData) return;
+    const result = await shareVerse(verseData);
+    if (result === 'copied') {
+      showToast(`Verse ${verseData.chapter}.${verseData.verse} copied`);
+    }
+  }, [verseData, showToast]);
 
   return (
     <View style={styles.screen}>
@@ -48,9 +88,19 @@ export default function VerseDetailScreen() {
                 <ActionButton
                   icon={isFav ? 'heart' : 'heart-outline'}
                   active={isFav}
-                  onPress={() => verseData && toggleFavorite(verseData.id)}
+                  accessibilityLabel={isFav ? 'Remove verse from favorites' : 'Favorite verse'}
+                  onPress={verseData ? () => toggleFavorite(verseData.id) : undefined}
                 />
-                <ActionButton icon="share-variant" />
+                <ActionButton
+                  icon="content-copy"
+                  accessibilityLabel="Copy verse"
+                  onPress={verseData ? handleCopy : undefined}
+                />
+                <ActionButton
+                  icon="share-variant"
+                  accessibilityLabel="Share verse"
+                  onPress={verseData ? handleShare : undefined}
+                />
               </View>
             </View>
           </Animated.View>
@@ -110,18 +160,20 @@ export default function VerseDetailScreen() {
                   </View>
                 </View>
               </Animated.View>
-
-              {/* Action Bar */}
-              <Animated.View entering={FadeInDown.delay(250).duration(400)}>
-                <View style={styles.actionBar}>
-                  <ActionButton icon="share-variant" />
-                </View>
-              </Animated.View>
             </>
           ) : (
             <View style={styles.loadingWrap}>
               <MaterialCommunityIcons name="cloud-off-outline" size={32} color={colors.textMuted} />
               <Text style={styles.loadingText}>Could not load verse</Text>
+            </View>
+          )}
+
+          {toastMessage && (
+            <View style={styles.toastWrap} accessibilityLiveRegion="polite">
+              <View style={styles.toastPill} accessibilityRole="alert">
+                <MaterialCommunityIcons name="check" size={14} color={colors.accent} />
+                <Text style={styles.toastText}>{toastMessage}</Text>
+              </View>
             </View>
           )}
 
@@ -246,12 +298,28 @@ const styles = StyleSheet.create({
     color: colors.text,
     lineHeight: fontSize.verse * lh.relaxed,
   },
-  actionBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: spacing.xxl,
+  toastWrap: {
+    alignItems: 'center',
     marginTop: 24,
-    marginBottom: 8,
+    marginBottom: 4,
+    paddingHorizontal: spacing.lg,
+  },
+  toastPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(30,21,10,0.95)',
+    borderWidth: 1,
+    borderColor: 'rgba(212,162,76,0.4)',
+  },
+  toastText: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.small,
+    color: colors.text,
+    letterSpacing: 0.3,
   },
   verseNav: {
     flexDirection: 'row',
