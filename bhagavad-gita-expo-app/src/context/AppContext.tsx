@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useReducer,
+  useEffect,
+  useMemo,
+  useRef,
+  ReactNode,
+} from 'react';
 import { AppState, AppActions, UserPreferences, TabName } from '../types';
 import { StorageService } from '../utils/storage';
 
@@ -147,6 +155,9 @@ function appReducer(state: AppState, action: AppActionType): AppState {
       };
 
     case 'CLEAR_ERROR':
+      if (state.error === null) {
+        return state;
+      }
       return {
         ...state,
         error: null,
@@ -184,89 +195,94 @@ interface AppProviderProps {
 
 export function AppProvider({ children }: AppProviderProps) {
   const [state, dispatch] = useReducer(appReducer, initialState);
+  const userPreferencesRef = useRef(state.userPreferences);
+  userPreferencesRef.current = state.userPreferences;
 
   // Actions object
-  const actions: AppActions = {
-    toggleFavorite: async (id: string) => {
-      try {
+  const actions: AppActions = useMemo(
+    () => ({
+      toggleFavorite: async (id: string) => {
+        try {
+          dispatch({ type: 'CLEAR_ERROR' });
+
+          // Persist to storage first
+          const result = await StorageService.toggleFavorite(id);
+
+          // Update state with actual result from storage
+          dispatch({ type: 'SET_FAVORITES', payload: result.favorites });
+        } catch (error) {
+          dispatch({ type: 'SET_ERROR', payload: 'Failed to update favorites' });
+          console.error('Error toggling favorite:', error);
+        }
+      },
+
+      setSearchQuery: (query: string) => {
+        dispatch({ type: 'SET_SEARCH_QUERY', payload: query });
+      },
+
+      setSelectedChapter: (id: number | null) => {
+        dispatch({ type: 'SET_SELECTED_CHAPTER', payload: id });
+      },
+
+      setCurrentTab: (tab: TabName) => {
+        dispatch({ type: 'SET_CURRENT_TAB', payload: tab });
+      },
+
+      toggleTheme: async () => {
+        try {
+          dispatch({ type: 'TOGGLE_THEME' });
+
+          // Persist theme change - the new theme is calculated in the reducer
+          // We'll get it from the updated state in the next render
+        } catch (error) {
+          dispatch({ type: 'SET_ERROR', payload: 'Failed to update theme' });
+          console.error('Error updating theme:', error);
+        }
+      },
+
+      updateUserPreferences: async (preferences: Partial<UserPreferences>) => {
+        const previousPreferences = userPreferencesRef.current;
+        try {
+          dispatch({ type: 'SET_LOADING', payload: true });
+          dispatch({ type: 'CLEAR_ERROR' });
+
+          // Optimistically update UI
+          dispatch({ type: 'UPDATE_USER_PREFERENCES', payload: preferences });
+
+          // Persist to storage
+          const updatedPreferences: UserPreferences = {
+            ...previousPreferences,
+            ...preferences,
+          };
+          await StorageService.saveUserPreferences(updatedPreferences);
+        } catch (error) {
+          // Revert optimistic update on error
+          const revertPreferences: Partial<UserPreferences> = {};
+          (Object.keys(preferences) as (keyof UserPreferences)[]).forEach(key => {
+            Object.assign(revertPreferences, { [key]: previousPreferences[key] });
+          });
+          dispatch({ type: 'UPDATE_USER_PREFERENCES', payload: revertPreferences });
+          dispatch({ type: 'SET_ERROR', payload: 'Failed to update preferences' });
+          console.error('Error updating user preferences:', error);
+        } finally {
+          dispatch({ type: 'SET_LOADING', payload: false });
+        }
+      },
+
+      setLoading: (loading: boolean) => {
+        dispatch({ type: 'SET_LOADING', payload: loading });
+      },
+
+      setError: (error: string | null) => {
+        dispatch({ type: 'SET_ERROR', payload: error });
+      },
+
+      clearError: () => {
         dispatch({ type: 'CLEAR_ERROR' });
-
-        // Persist to storage first
-        const result = await StorageService.toggleFavorite(id);
-
-        // Update state with actual result from storage
-        dispatch({ type: 'SET_FAVORITES', payload: result.favorites });
-      } catch (error) {
-        dispatch({ type: 'SET_ERROR', payload: 'Failed to update favorites' });
-        console.error('Error toggling favorite:', error);
-      }
-    },
-
-    setSearchQuery: (query: string) => {
-      dispatch({ type: 'SET_SEARCH_QUERY', payload: query });
-    },
-
-    setSelectedChapter: (id: number | null) => {
-      dispatch({ type: 'SET_SELECTED_CHAPTER', payload: id });
-    },
-
-    setCurrentTab: (tab: TabName) => {
-      dispatch({ type: 'SET_CURRENT_TAB', payload: tab });
-    },
-
-    toggleTheme: async () => {
-      try {
-        dispatch({ type: 'TOGGLE_THEME' });
-
-        // Persist theme change - the new theme is calculated in the reducer
-        // We'll get it from the updated state in the next render
-      } catch (error) {
-        dispatch({ type: 'SET_ERROR', payload: 'Failed to update theme' });
-        console.error('Error updating theme:', error);
-      }
-    },
-
-    updateUserPreferences: async (preferences: Partial<UserPreferences>) => {
-      try {
-        dispatch({ type: 'SET_LOADING', payload: true });
-        dispatch({ type: 'CLEAR_ERROR' });
-
-        // Optimistically update UI
-        dispatch({ type: 'UPDATE_USER_PREFERENCES', payload: preferences });
-
-        // Persist to storage
-        const updatedPreferences = {
-          ...state.userPreferences,
-          ...preferences,
-        };
-        await StorageService.saveUserPreferences(updatedPreferences);
-      } catch (error) {
-        // Revert optimistic update on error
-        const revertPreferences: Partial<UserPreferences> = {};
-        Object.keys(preferences).forEach(key => {
-          const typedKey = key as keyof UserPreferences;
-          revertPreferences[typedKey] = state.userPreferences[typedKey] as any;
-        });
-        dispatch({ type: 'UPDATE_USER_PREFERENCES', payload: revertPreferences });
-        dispatch({ type: 'SET_ERROR', payload: 'Failed to update preferences' });
-        console.error('Error updating user preferences:', error);
-      } finally {
-        dispatch({ type: 'SET_LOADING', payload: false });
-      }
-    },
-
-    setLoading: (loading: boolean) => {
-      dispatch({ type: 'SET_LOADING', payload: loading });
-    },
-
-    setError: (error: string | null) => {
-      dispatch({ type: 'SET_ERROR', payload: error });
-    },
-
-    clearError: () => {
-      dispatch({ type: 'CLEAR_ERROR' });
-    },
-  };
+      },
+    }),
+    []
+  );
 
   // Hydrate state from storage on mount
   useEffect(() => {
@@ -322,10 +338,13 @@ export function AppProvider({ children }: AppProviderProps) {
     }
   }, [state.userPreferences, state.isLoading]);
 
-  const contextValue: AppContextType = {
-    state,
-    actions,
-  };
+  const contextValue: AppContextType = useMemo(
+    () => ({
+      state,
+      actions,
+    }),
+    [state, actions]
+  );
 
   return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
 }
