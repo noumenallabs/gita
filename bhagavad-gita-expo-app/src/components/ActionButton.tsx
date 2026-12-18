@@ -10,6 +10,8 @@ interface ActionButtonProps {
   active?: boolean;
   activeColor?: string;
   size?: number;
+  accessibilityLabel?: string;
+  testID?: string;
 }
 
 export function ActionButton({
@@ -18,6 +20,8 @@ export function ActionButton({
   active = false,
   activeColor = colors.red,
   size = 22,
+  accessibilityLabel,
+  testID,
 }: ActionButtonProps) {
   const scale = useSharedValue(1);
 
@@ -29,6 +33,9 @@ export function ActionButton({
     <Animated.View style={animStyle}>
       <Pressable
         style={styles.btn}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        testID={testID}
         onPressIn={() => {
           scale.value = withSpring(0.85, { damping: 15 });
         }}
