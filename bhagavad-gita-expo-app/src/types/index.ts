@@ -65,7 +65,8 @@ export interface AppActions {
   setSelectedChapter: (id: number | null) => void;
   setCurrentTab: (tab: TabName) => void;
   toggleTheme: () => void;
-  updateUserPreferences: (preferences: Partial<UserPreferences>) => void;
+  updateUserPreferences: (preferences: Partial<UserPreferences>) => Promise<void> | void;
+  resetReadingData: () => Promise<void>;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   clearError: () => void;
