@@ -4,6 +4,7 @@ import { UserPreferences } from '../types';
 // Storage keys
 const STORAGE_KEYS = {
   FAVORITES: '@bhagavad_gita:favorites',
+  VERSE_NOTES: '@bhagavad_gita:verse_notes',
   USER_PREFERENCES: '@bhagavad_gita:user_preferences',
   APP_VERSION: '@bhagavad_gita:app_version',
 } as const;
@@ -196,12 +197,80 @@ export class StorageService {
   }
 
   /**
+   * Load personal verse notes from AsyncStorage
+   */
+  static async loadVerseNotes(): Promise<Record<string, string>> {
+    try {
+      const notesData = await AsyncStorage.getItem(STORAGE_KEYS.VERSE_NOTES);
+      if (notesData === null) {
+        return {};
+      }
+
+      const parsed = JSON.parse(notesData);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return {};
+      }
+
+      const validNotes: Record<string, string> = {};
+      Object.entries(parsed).forEach(([key, value]) => {
+        if (typeof value === 'string') {
+          validNotes[key] = value;
+        }
+      });
+
+      return validNotes;
+    } catch (error) {
+      console.error('Error loading verse notes:', error);
+      return {};
+    }
+  }
+
+  /**
+   * Save all personal verse notes to AsyncStorage
+   */
+  static async saveVerseNotes(notes: Record<string, string>): Promise<void> {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEYS.VERSE_NOTES, JSON.stringify(notes));
+    } catch (error) {
+      console.error('Error saving verse notes:', error);
+      throw new Error('Failed to save verse notes');
+    }
+  }
+
+  /**
+   * Set or update a personal note for a specific verse
+   */
+  static async setVerseNote(verseId: string, note: string): Promise<Record<string, string>> {
+    const current = await this.loadVerseNotes();
+    const updated = {
+      ...current,
+      [verseId]: note,
+    };
+    await this.saveVerseNotes(updated);
+    return updated;
+  }
+
+  /**
+   * Delete a personal note for a specific verse (marks empty string to override stale remote cache)
+   */
+  static async deleteVerseNote(verseId: string): Promise<Record<string, string>> {
+    const current = await this.loadVerseNotes();
+    const updated = {
+      ...current,
+      [verseId]: '',
+    };
+    await this.saveVerseNotes(updated);
+    return updated;
+  }
+
+  /**
    * Clear all stored data (useful for debugging or reset functionality)
    */
   static async clearAllData(): Promise<void> {
     try {
       await AsyncStorage.multiRemove([
         STORAGE_KEYS.FAVORITES,
+        STORAGE_KEYS.VERSE_NOTES,
         STORAGE_KEYS.USER_PREFERENCES,
         STORAGE_KEYS.APP_VERSION,
       ]);
@@ -320,6 +389,10 @@ export const {
   addToFavorites,
   removeFromFavorites,
   toggleFavorite,
+  loadVerseNotes,
+  saveVerseNotes,
+  setVerseNote,
+  deleteVerseNote,
   saveUserPreferences,
   loadUserPreferences,
   updateUserPreference,
