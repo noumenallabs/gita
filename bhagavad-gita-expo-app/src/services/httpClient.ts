@@ -42,8 +42,45 @@ interface RequestOptions {
 
 const activeRequests = new Map<string, Promise<unknown>>();
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function createAbortError(signal?: AbortSignal): unknown {
+  if (signal?.reason !== undefined) {
+    return signal.reason;
+  }
+  const error = new Error('The operation was aborted');
+  error.name = 'AbortError';
+  return error;
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name: unknown }).name === 'AbortError'
+  );
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(createAbortError(signal));
+  }
+
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timerId);
+      signal?.removeEventListener('abort', onAbort);
+      reject(createAbortError(signal));
+    };
+
+    const timerId = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+
+    if (signal) {
+      signal.addEventListener('abort', onAbort);
+    }
+  });
 }
 
 function isRetryableError(error: unknown): boolean {
@@ -79,27 +116,49 @@ export function createHttpClient(config: HttpClientConfig) {
 
     const url = `${baseUrl}${path}`;
     const requestKey = `${method}:${url}:${JSON.stringify(body) ?? ''}`;
+    const shouldDeduplicate = method === 'GET' && !signal;
 
-    if (method === 'GET' && activeRequests.has(requestKey)) {
+    if (shouldDeduplicate && activeRequests.has(requestKey)) {
       return activeRequests.get(requestKey) as Promise<T>;
     }
 
     const maxAttempts = skipRetry ? 1 : retries + 1;
     let lastError: unknown;
+    let skipNextBackoff = false;
 
     const requestPromise = (async () => {
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        if (attempt > 0 && isRetryableError(lastError)) {
-          const backoff = Math.min(1000 * Math.pow(2, attempt - 1), 5000);
-          const jitter = Math.random() * 200;
-          await sleep(backoff + jitter);
+        if (signal?.aborted) {
+          throw createAbortError(signal);
         }
 
+        if (attempt > 0 && isRetryableError(lastError)) {
+          if (skipNextBackoff) {
+            skipNextBackoff = false;
+          } else {
+            const backoff = Math.min(1000 * Math.pow(2, attempt - 1), 5000);
+            const jitter = Math.random() * 200;
+            await sleep(backoff + jitter, signal);
+          }
+        }
+
+        if (signal?.aborted) {
+          throw createAbortError(signal);
+        }
+
+        let timedOut = false;
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
+        const timeoutId = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, requestTimeout);
+
+        const onCallerAbort = () => {
+          controller.abort(signal?.reason);
+        };
 
         if (signal) {
-          signal.addEventListener('abort', () => controller.abort());
+          signal.addEventListener('abort', onCallerAbort);
         }
 
         try {
@@ -110,6 +169,10 @@ export function createHttpClient(config: HttpClientConfig) {
           if (getHeaders) {
             const dynamicHeaders = await getHeaders();
             Object.assign(baseHeaders, dynamicHeaders);
+          }
+
+          if (signal?.aborted) {
+            throw createAbortError(signal);
           }
 
           const response = await fetch(url, {
@@ -126,12 +189,16 @@ export function createHttpClient(config: HttpClientConfig) {
 
           if (response.status === 429) {
             const retryAfter = response.headers.get('Retry-After');
-            const waitMs = retryAfter
-              ? parseInt(retryAfter, 10) * 1000
-              : 5000;
+            const parsedRetryAfter =
+              retryAfter !== null ? parseInt(retryAfter, 10) : NaN;
+            const waitMs =
+              Number.isFinite(parsedRetryAfter) && parsedRetryAfter >= 0
+                ? parsedRetryAfter * 1000
+                : 5000;
             lastError = new ApiError('Rate limited', 429, 'RATE_LIMITED');
             if (attempt < maxAttempts - 1) {
-              await sleep(waitMs);
+              skipNextBackoff = true;
+              await sleep(waitMs, signal);
               continue;
             }
             throw lastError;
@@ -154,8 +221,6 @@ export function createHttpClient(config: HttpClientConfig) {
 
           return (await response.json()) as T;
         } catch (error: unknown) {
-          clearTimeout(timeoutId);
-
           if (error instanceof ApiError) {
             lastError = error;
             if (!isRetryableError(error) || skipRetry) {
@@ -164,10 +229,14 @@ export function createHttpClient(config: HttpClientConfig) {
             continue;
           }
 
-          if (
-            error instanceof Error &&
-            error.name === 'AbortError'
-          ) {
+          if (signal?.aborted && !timedOut) {
+            throw isAbortError(error) ? error : createAbortError(signal);
+          }
+
+          if (isAbortError(error)) {
+            if (!timedOut) {
+              throw error;
+            }
             lastError = new TimeoutError();
             if (skipRetry) throw lastError;
             continue;
@@ -184,17 +253,23 @@ export function createHttpClient(config: HttpClientConfig) {
           }
 
           throw error;
+        } finally {
+          clearTimeout(timeoutId);
+          if (signal) {
+            signal.removeEventListener('abort', onCallerAbort);
+          }
         }
       }
 
       throw lastError ?? new Error('Request failed');
     })();
 
-    if (method === 'GET') {
+    if (shouldDeduplicate) {
       activeRequests.set(requestKey, requestPromise);
-      requestPromise.finally(() => {
+      const cleanup = () => {
         activeRequests.delete(requestKey);
-      });
+      };
+      requestPromise.then(cleanup, cleanup);
     }
 
     return requestPromise as Promise<T>;
