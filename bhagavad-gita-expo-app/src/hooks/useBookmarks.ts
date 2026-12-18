@@ -12,6 +12,7 @@ export function useBookmarks(collection?: string) {
     queryKey: bookmarkKeys.list(collection),
     queryFn: () => userApi.getBookmarks(collection),
     staleTime: 1000 * 30,
+    retry: false,
   });
 }
 
