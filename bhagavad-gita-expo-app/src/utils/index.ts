@@ -152,6 +152,16 @@ export {
   truncateText,
 } from './textOptimization';
 
+// Audio utilities
+export {
+  DEFAULT_AUDIO_BASE_URL,
+  PLAYBACK_RATES,
+  resolveVerseAudioUrl,
+  formatAudioTime,
+  getNextPlaybackRate,
+  type PlaybackRate,
+} from './audio';
+
 // Re-export types for convenience
 export type {
   Shloka,

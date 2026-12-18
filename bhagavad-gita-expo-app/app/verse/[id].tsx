@@ -3,6 +3,7 @@ import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
@@ -10,12 +11,14 @@ import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
+import { VerseAudioPlayer } from '../../src/components/VerseAudioPlayer';
 import { useVerse } from '../../src/hooks/useGitaData';
 import { useFavorites } from '../../src/hooks/useFavorites';
 
 export default function VerseDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const isFocused = useIsFocused();
   const [activeTab, setActiveTab] = useState('meaning');
   const { isFavorite, toggleFavorite } = useFavorites();
 
@@ -62,13 +65,30 @@ export default function VerseDetailScreen() {
           ) : verseData ? (
             <>
               {/* Sanskrit Block */}
-              <Animated.View entering={FadeInDown.delay(100).duration(400)}>
+              <Animated.View
+                entering={FadeInDown.delay(100).duration(400)}
+                style={styles.sanskritSection}
+              >
                 <View style={cardStyle()}>
                   <View style={styles.sanskritBlock}>
                     <Text style={styles.sanskrit}>{verseData.sanskrit}</Text>
                     <Text style={styles.transliteration}>{verseData.transliteration}</Text>
                   </View>
                 </View>
+              </Animated.View>
+
+              {/* Inline Sanskrit Audio Player */}
+              <Animated.View
+                entering={FadeInDown.delay(150).duration(400)}
+                style={styles.audioPlayerSection}
+              >
+                <VerseAudioPlayer
+                  key={`${chapter}-${verse}`}
+                  chapter={chapter}
+                  verse={verse}
+                  audioUrl={verseData.audioUrl}
+                  isActive={isFocused}
+                />
               </Animated.View>
 
               {/* Translation Tabs */}
@@ -213,8 +233,11 @@ const styles = StyleSheet.create({
     fontSize: fontSize.body,
     color: colors.textMuted,
   },
+  sanskritSection: {
+    paddingHorizontal: spacing.lg,
+  },
   sanskritBlock: {
-    padding: spacing.xxl,
+    padding: spacing.xl,
     alignItems: 'center',
   },
   sanskrit: {
@@ -223,7 +246,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     lineHeight: fontSize.sanskrit * lh.sanskrit,
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   transliteration: {
     fontFamily: fonts.body,
@@ -233,9 +256,13 @@ const styles = StyleSheet.create({
     lineHeight: fontSize.body * lh.relaxed,
     fontStyle: 'italic',
   },
+  audioPlayerSection: {
+    paddingHorizontal: spacing.lg,
+    marginTop: 14,
+  },
   translationSection: {
     paddingHorizontal: spacing.lg,
-    marginTop: 20,
+    marginTop: 16,
   },
   translationContent: {
     padding: spacing.xl,

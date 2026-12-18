@@ -17,6 +17,7 @@ export interface ApiVerse {
   slok: string;
   transliteration: string | null;
   word_meanings?: string;
+  audio_url?: string | null;
   translations: Record<string, string>;
 }
 

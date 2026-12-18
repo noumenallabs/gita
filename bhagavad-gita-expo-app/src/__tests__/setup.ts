@@ -16,9 +16,47 @@ jest.mock('expo-linear-gradient', () => ({
 
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'Ionicons',
+  MaterialCommunityIcons: 'MaterialCommunityIcons',
 }));
 
 jest.mock('@expo/vector-icons/build/Ionicons', () => 'Ionicons');
+
+jest.mock('expo-audio', () => ({
+  setAudioModeAsync: jest.fn(() => Promise.resolve()),
+  useAudioPlayer: jest.fn(() => ({
+    id: 1,
+    playing: false,
+    paused: true,
+    loop: false,
+    isLoaded: true,
+    isBuffering: false,
+    currentTime: 0,
+    duration: 24,
+    playbackRate: 1,
+    play: jest.fn(),
+    pause: jest.fn(),
+    replace: jest.fn(),
+    seekTo: jest.fn(() => Promise.resolve()),
+    setPlaybackRate: jest.fn(),
+    remove: jest.fn(),
+  })),
+  useAudioPlayerStatus: jest.fn(() => ({
+    id: 1,
+    currentTime: 0,
+    duration: 24,
+    playing: false,
+    loop: false,
+    didJustFinish: false,
+    isBuffering: false,
+    isLoaded: true,
+    playbackRate: 1,
+    playbackState: 'ready',
+    timeControlStatus: 'paused',
+    reasonForWaitingToPlay: '',
+    mute: false,
+    shouldCorrectPitch: true,
+  })),
+}));
 
 
 // Mock React Native Reanimated
