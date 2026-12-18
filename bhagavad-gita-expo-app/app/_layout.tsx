@@ -1,6 +1,6 @@
 import '../src/global.css';
 import { useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
@@ -11,6 +11,7 @@ import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { ApiError } from '../src/services/httpClient';
 import { View, ActivityIndicator } from 'react-native';
 import { colors } from '../src/theme/colors';
+import { isDesignLabEnabled } from '../src/design-lab/designLabConfig';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -31,10 +32,15 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  const pathname = usePathname();
+  const designLabEnabled = isDesignLabEnabled();
+  const isDesignLabRoute = designLabEnabled && pathname === '/__design-lab';
+
   const [fontsLoaded, fontError] = useFonts({
     'CormorantGaramond-Regular': require('../assets/fonts/CormorantGaramond-Regular.ttf'),
     'CormorantGaramond-SemiBold': require('../assets/fonts/CormorantGaramond-SemiBold.ttf'),
     'CormorantGaramond-Italic': require('../assets/fonts/CormorantGaramond-Italic.ttf'),
+    NotoSerifDevanagari: require('../assets/fonts/NotoSerifDevanagari.ttf'),
   });
 
   const [showOnboarding, setShowOnboarding] = useState<boolean | null>(null);
@@ -65,7 +71,7 @@ export default function RootLayout() {
     );
   }
 
-  if (showOnboarding) {
+  if (showOnboarding && !isDesignLabRoute) {
     const Onboarding = require('./onboarding').default;
     return (
       <ErrorBoundary>
@@ -82,6 +88,9 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="verse/[id]" options={{ headerShown: false }} />
+              {designLabEnabled && (
+                <Stack.Screen name="__design-lab" options={{ headerShown: false }} />
+              )}
             </Stack>
           </AppProvider>
         </SafeAreaProvider>

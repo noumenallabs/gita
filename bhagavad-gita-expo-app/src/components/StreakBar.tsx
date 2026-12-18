@@ -1,8 +1,14 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { useEffect } from 'react';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  useReducedMotion,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { colors, radius, spacing } from '../theme/colors';
 import { fonts, fontSize } from '../theme/typography';
 
@@ -13,14 +19,19 @@ interface StreakBarProps {
 
 export function StreakBar({ streak, message = 'Keep it up!' }: StreakBarProps) {
   const breathe = useSharedValue(1);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
+    if (reducedMotion) {
+      breathe.value = 1;
+      return;
+    }
     breathe.value = withRepeat(
       withSequence(withTiming(1.1, { duration: 1250 }), withTiming(1, { duration: 1250 })),
       -1,
       false
     );
-  }, []);
+  }, [breathe, reducedMotion]);
 
   const breatheStyle = useAnimatedStyle(() => ({
     transform: [{ scale: breathe.value }],
