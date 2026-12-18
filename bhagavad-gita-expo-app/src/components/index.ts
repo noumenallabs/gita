@@ -10,8 +10,11 @@ export {
   SkeletonCircle,
   SkeletonBlock,
   SkeletonCard,
+  SkeletonDailyVerseContent,
+  SkeletonChapterPill,
   SkeletonVerseCard,
   SkeletonChapterCard,
+  SkeletonVerseDetail,
 } from './Skeleton';
 export { SacredBackground, OrnamentalDivider } from './SacredBackground';
 export { StreakBar } from './StreakBar';

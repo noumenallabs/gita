@@ -9,6 +9,7 @@ import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { ChapterPill } from '../../src/components/ChapterPill';
+import { SkeletonDailyVerseContent, SkeletonChapterPill } from '../../src/components/Skeleton';
 import { useChapters, useDailyVerse } from '../../src/hooks/useGitaData';
 
 export default function HomeScreen() {
@@ -40,9 +41,7 @@ export default function HomeScreen() {
                 </View>
 
                 {verseLoading ? (
-                  <View style={styles.loadingWrap}>
-                    <Text style={styles.loadingText}>Loading...</Text>
-                  </View>
+                  <SkeletonDailyVerseContent />
                 ) : verse ? (
                   <>
                     <Text style={styles.sanskrit} numberOfLines={4}>{verse.sanskrit}</Text>
@@ -71,9 +70,16 @@ export default function HomeScreen() {
           </Animated.View>
 
           {chaptersLoading ? (
-            <View style={styles.loadingWrap}>
-              <Text style={styles.loadingText}>Loading chapters...</Text>
-            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chapterScroll}
+              testID="home-chapters-skeleton"
+            >
+              {[0, 1, 2, 3].map((i) => (
+                <SkeletonChapterPill key={i} />
+              ))}
+            </ScrollView>
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chapterScroll}>
               {chapters?.slice(0, 8).map((ch, i) => (
