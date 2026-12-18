@@ -143,12 +143,15 @@ export function apiVerseToShloka(apiVerse: ApiVerse): Shloka {
     return '';
   };
 
+  const audioUrl = apiVerse.audio_url?.trim() || undefined;
+
   return {
     id: `${apiVerse.chapter_number}.${apiVerse.verse_number}`,
     chapter: apiVerse.chapter_number,
     verse: apiVerse.verse_number,
     sanskrit: apiVerse.slok ?? '',
     transliteration: apiVerse.transliteration ?? '',
+    ...(audioUrl ? { audioUrl } : {}),
     translations: {
       english: findTranslation(['prabhu_en', 'siva_en', 'tej_en', 'purohit_en', 'gambir_en', 'adi_en']),
       hindi: findTranslation(['rams_hi', 'tej_hi']),

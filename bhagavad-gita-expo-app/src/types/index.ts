@@ -17,6 +17,7 @@ export interface Shloka {
   verse: number;
   sanskrit: string;
   transliteration: string;
+  audioUrl?: string;
   translations: {
     english: string;
     hindi?: string;
