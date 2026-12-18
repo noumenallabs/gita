@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useRef, ReactNode } from 'react';
 import { AppState, AppActions, UserPreferences, TabName } from '../types';
 import { StorageService } from '../utils/storage';
 
@@ -22,14 +22,16 @@ const initialState: AppState = {
   currentTab: 'home',
   searchQuery: '',
   selectedChapter: null,
-  theme: 'system',
+  theme: 'dark',
   userPreferences: {
     favoriteShlokas: [],
     defaultTranslationView: 'english',
-    theme: 'system',
+    theme: 'dark',
     fontSize: 'medium',
     showSanskrit: true,
     highContrast: false,
+    language: 'english',
+    notificationsEnabled: false,
   },
   isLoading: false,
   error: null,
@@ -184,6 +186,7 @@ interface AppProviderProps {
 
 export function AppProvider({ children }: AppProviderProps) {
   const [state, dispatch] = useReducer(appReducer, initialState);
+  const hasHydratedRef = useRef(false);
 
   // Actions object
   const actions: AppActions = {
@@ -296,6 +299,7 @@ export function AppProvider({ children }: AppProviderProps) {
         console.error('Error hydrating state:', error);
         dispatch({ type: 'SET_ERROR', payload: 'Failed to load app data' });
       } finally {
+        hasHydratedRef.current = true;
         dispatch({ type: 'SET_LOADING', payload: false });
       }
     };
@@ -316,8 +320,8 @@ export function AppProvider({ children }: AppProviderProps) {
       }
     };
 
-    // Only persist if not in initial loading state
-    if (!state.isLoading) {
+    // Only persist after initial hydration completes and not while loading
+    if (hasHydratedRef.current && !state.isLoading) {
       persistPreferences();
     }
   }, [state.userPreferences, state.isLoading]);

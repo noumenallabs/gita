@@ -147,7 +147,7 @@ const createInitialState = (): ResponsiveState => {
   const { width, height } = Dimensions.get('window');
   const responsiveProps = getResponsiveProps();
   const { theme, isDarkMode } = createCurrentTheme(
-    ThemeMode.LIGHT,
+    ThemeMode.DARK,
     false,
     FontSizePreference.MEDIUM
   );
@@ -159,7 +159,7 @@ const createInitialState = (): ResponsiveState => {
     isLandscape: responsiveProps.isLandscape,
     screenWidth: width,
     screenHeight: height,
-    themeMode: ThemeMode.LIGHT,
+    themeMode: ThemeMode.DARK,
     isDarkMode,
     isHighContrast: false,
     fontSizePreference: FontSizePreference.MEDIUM,
@@ -295,7 +295,7 @@ export const ResponsiveProvider: React.FC<ResponsiveProviderProps> = ({ children
         dispatch({
           type: ResponsiveActionType.INITIALIZE_PREFERENCES,
           payload: {
-            themeMode: (themeMode as ThemeModeValue) || ThemeMode.LIGHT,
+            themeMode: (themeMode as ThemeModeValue) || ThemeMode.DARK,
             isHighContrast: isHighContrast === 'true',
             fontSizePreference:
               (fontSizePreference as FontSizePreferenceValue) || FontSizePreference.MEDIUM,
@@ -350,42 +350,51 @@ export const ResponsiveProvider: React.FC<ResponsiveProviderProps> = ({ children
 
   // Actions
   const setThemeMode = async (mode: ThemeModeValue) => {
+    dispatch({ type: ResponsiveActionType.SET_THEME_MODE, payload: mode });
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.THEME_MODE, mode);
-      dispatch({ type: ResponsiveActionType.SET_THEME_MODE, payload: mode });
     } catch (error) {
       console.warn('Failed to save theme mode:', error);
     }
   };
 
   const setHighContrast = async (enabled: boolean) => {
+    dispatch({ type: ResponsiveActionType.SET_HIGH_CONTRAST, payload: enabled });
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.HIGH_CONTRAST, enabled.toString());
-      dispatch({ type: ResponsiveActionType.SET_HIGH_CONTRAST, payload: enabled });
     } catch (error) {
       console.warn('Failed to save high contrast setting:', error);
     }
   };
 
   const setFontSizePreference = async (preference: FontSizePreferenceValue) => {
+    dispatch({ type: ResponsiveActionType.SET_FONT_SIZE_PREFERENCE, payload: preference });
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.FONT_SIZE_PREFERENCE, preference);
-      dispatch({ type: ResponsiveActionType.SET_FONT_SIZE_PREFERENCE, payload: preference });
     } catch (error) {
       console.warn('Failed to save font size preference:', error);
     }
   };
 
   const setReduceMotion = async (enabled: boolean) => {
+    dispatch({ type: ResponsiveActionType.SET_REDUCE_MOTION, payload: enabled });
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.REDUCE_MOTION, enabled.toString());
-      dispatch({ type: ResponsiveActionType.SET_REDUCE_MOTION, payload: enabled });
     } catch (error) {
       console.warn('Failed to save reduce motion setting:', error);
     }
   };
 
   const resetToDefaults = async () => {
+    dispatch({
+      type: ResponsiveActionType.INITIALIZE_PREFERENCES,
+      payload: {
+        themeMode: ThemeMode.DARK,
+        isHighContrast: false,
+        fontSizePreference: FontSizePreference.MEDIUM,
+        reduceMotion: false,
+      },
+    });
     try {
       await Promise.all([
         AsyncStorage.removeItem(STORAGE_KEYS.THEME_MODE),
@@ -393,16 +402,6 @@ export const ResponsiveProvider: React.FC<ResponsiveProviderProps> = ({ children
         AsyncStorage.removeItem(STORAGE_KEYS.FONT_SIZE_PREFERENCE),
         AsyncStorage.removeItem(STORAGE_KEYS.REDUCE_MOTION),
       ]);
-
-      dispatch({
-        type: ResponsiveActionType.INITIALIZE_PREFERENCES,
-        payload: {
-          themeMode: ThemeMode.LIGHT,
-          isHighContrast: false,
-          fontSizePreference: FontSizePreference.MEDIUM,
-          reduceMotion: false,
-        },
-      });
     } catch (error) {
       console.warn('Failed to reset preferences:', error);
     }
