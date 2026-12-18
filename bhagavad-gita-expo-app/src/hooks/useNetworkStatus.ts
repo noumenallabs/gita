@@ -1,15 +1,37 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Platform } from 'react-native';
 
-interface NetworkStatus {
+export interface NetworkStatus {
   isOnline: boolean;
   isConnected: boolean;
 }
 
+const POLL_INTERVAL_MS = 5000;
+const PROBE_TIMEOUT_MS = 4000;
+
+function getInitialOnlineState(): boolean {
+  if (
+    Platform.OS === 'web' &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.onLine === 'boolean'
+  ) {
+    return navigator.onLine;
+  }
+  return true;
+}
+
 async function checkConnectivity(): Promise<boolean> {
+  if (
+    Platform.OS === 'web' &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.onLine === 'boolean'
+  ) {
+    return navigator.onLine;
+  }
+
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
 
     const response = await fetch('https://www.gstatic.com/generate_204', {
       method: 'HEAD',
@@ -24,31 +46,34 @@ async function checkConnectivity(): Promise<boolean> {
 }
 
 export function useNetworkStatus(): NetworkStatus {
+  const initialOnline = getInitialOnlineState();
   const [status, setStatus] = useState<NetworkStatus>({
-    isOnline: true,
-    isConnected: true,
+    isOnline: initialOnline,
+    isConnected: initialOnline,
   });
-
-  const checkStatus = useCallback(async () => {
-    const online = await checkConnectivity();
-    setStatus({ isOnline: online, isConnected: online });
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    const checkStatus = async () => {
-      const online = await checkConnectivity();
+    const updateStatus = (online: boolean) => {
       if (!cancelled) {
-        setStatus({ isOnline: online, isConnected: online });
+        setStatus((prev) =>
+          prev.isOnline === online && prev.isConnected === online
+            ? prev
+            : { isOnline: online, isConnected: online }
+        );
       }
     };
 
-    checkStatus();
+    const checkStatus = async () => {
+      const online = await checkConnectivity();
+      updateStatus(online);
+    };
 
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      const handleOnline = () => { if (!cancelled) setStatus({ isOnline: true, isConnected: true }); };
-      const handleOffline = () => { if (!cancelled) setStatus({ isOnline: false, isConnected: false }); };
+      updateStatus(getInitialOnlineState());
+      const handleOnline = () => updateStatus(true);
+      const handleOffline = () => updateStatus(false);
 
       window.addEventListener('online', handleOnline);
       window.addEventListener('offline', handleOffline);
@@ -60,7 +85,8 @@ export function useNetworkStatus(): NetworkStatus {
       };
     }
 
-    const interval = setInterval(checkStatus, 30000);
+    checkStatus();
+    const interval = setInterval(checkStatus, POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
       clearInterval(interval);
