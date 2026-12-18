@@ -45,7 +45,7 @@ export function useChapters() {
 }
 
 export function useChapter(chapterNum: number) {
-  return useQuery<ChapterWithVerses, Error>({
+  return useQuery<ChapterWithVerses | null, Error>({
     queryKey: queryKeys.chapter(chapterNum),
     queryFn: async () => {
       try {
@@ -61,9 +61,19 @@ export function useChapter(chapterNum: number) {
         };
       } catch (e) {
         console.warn('API fetch failed, falling back to local data:', e);
-        const chapter = localChapters.find(c => c.number === chapterNum)!;
+        const chapter = localChapters.find(c => c.number === chapterNum);
+        if (!chapter) {
+          return null;
+        }
         const verses = localShlokas.filter(s => s.chapter === chapterNum);
-        return { ...chapter, verses, verseCount: verses.length };
+        return {
+          number: chapter.number,
+          name: chapter.name,
+          translation: chapter.translation,
+          summary: chapter.summary,
+          verses,
+          verseCount: chapter.verses || verses.length,
+        };
       }
     },
     staleTime: 1000 * 60 * 60,
@@ -93,14 +103,14 @@ export function useChapterVerses(chapterNum: number) {
       }
     },
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => lastPage.nextPage,
+    getNextPageParam: lastPage => lastPage.nextPage,
     staleTime: 1000 * 60 * 60,
     enabled: chapterNum >= 1 && chapterNum <= 18,
   });
 }
 
 export function useVerse(chapterNum: number, verseNum: number) {
-  return useQuery<Shloka, Error>({
+  return useQuery<Shloka | null, Error>({
     queryKey: queryKeys.verse(chapterNum, verseNum),
     queryFn: async () => {
       try {
@@ -108,7 +118,7 @@ export function useVerse(chapterNum: number, verseNum: number) {
         return apiVerseToShloka(verse);
       } catch (e) {
         console.warn('API fetch failed, falling back to local data:', e);
-        return localShlokas.find(s => s.chapter === chapterNum && s.verse === verseNum)!;
+        return localShlokas.find(s => s.chapter === chapterNum && s.verse === verseNum) ?? null;
       }
     },
     staleTime: 1000 * 60 * 60,
