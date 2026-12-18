@@ -8,6 +8,7 @@ import {
 import type { Chapter, Shloka } from '../types';
 import type { ApiSearchResult } from '../types/api';
 import { chapters as localChapters, shlokas as localShlokas } from '../data/gita-data';
+import summaryData from '../data/summary.json';
 
 export interface ChapterWithVerses extends Omit<Chapter, 'verses'> {
   verses: Shloka[];
@@ -61,9 +62,27 @@ export function useChapter(chapterNum: number) {
         };
       } catch (e) {
         console.warn('API fetch failed, falling back to local data:', e);
-        const chapter = localChapters.find(c => c.number === chapterNum)!;
-        const verses = localShlokas.filter(s => s.chapter === chapterNum);
-        return { ...chapter, verses, verseCount: verses.length };
+        const chapter = localChapters.find((c) => c.number === chapterNum);
+        const verses = localShlokas.filter((s) => s.chapter === chapterNum);
+        if (chapter) {
+          return {
+            number: chapter.number,
+            name: chapter.name,
+            translation: chapter.translation,
+            summary: chapter.summary,
+            verses,
+            verseCount: chapter.verses,
+          };
+        }
+        const stat = summaryData.chapterStats.find((c) => c.chapter === chapterNum);
+        return {
+          number: chapterNum,
+          name: stat?.name ?? '',
+          translation: `Chapter ${chapterNum}`,
+          summary: '',
+          verses,
+          verseCount: stat?.verses ?? verses.length,
+        };
       }
     },
     staleTime: 1000 * 60 * 60,

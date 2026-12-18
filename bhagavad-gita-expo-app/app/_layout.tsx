@@ -81,6 +81,7 @@ export default function RootLayout() {
           <AppProvider>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="chapter/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="verse/[id]" options={{ headerShown: false }} />
             </Stack>
           </AppProvider>
