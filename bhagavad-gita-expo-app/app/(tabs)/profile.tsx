@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, Modal, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Modal, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
+import { effectsTiming, pressScale, staggerDelay } from '../../src/theme/motion';
 import { SacredBackground } from '../../src/components/SacredBackground';
+import { TactilePressable } from '../../src/components/TactilePressable';
 
 const SETTINGS = [
   { icon: 'moon-waning-crescent', title: 'Appearance', value: 'Dark' },
@@ -26,11 +27,13 @@ export default function ProfileScreen() {
       <SacredBackground />
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <Animated.View entering={FadeInDown.duration(400)}>
+          <Animated.View entering={FadeInDown.duration(effectsTiming.slow.duration)}>
             <Text style={styles.screenTitle}>Profile</Text>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(100).duration(400)}>
+          <Animated.View
+            entering={FadeInDown.delay(staggerDelay(2)).duration(effectsTiming.slow.duration)}
+          >
             <View style={cardStyle()}>
               <View style={styles.userCard}>
                 <View style={styles.avatar}>
@@ -44,32 +47,56 @@ export default function ProfileScreen() {
             </View>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(200).duration(400)}>
+          <Animated.View
+            entering={FadeInDown.delay(staggerDelay(4)).duration(effectsTiming.slow.duration)}
+          >
             <Text style={styles.sectionTitle}>Settings</Text>
             <View style={styles.settingsList}>
               {SETTINGS.map((s) => (
-                <Pressable key={s.title} style={styles.settingRow}>
-                  <MaterialCommunityIcons name={s.icon as any} size={20} color={colors.textMuted} />
+                <TactilePressable
+                  key={s.title}
+                  style={styles.settingRow}
+                  hoverColor={colors.cardHover}
+                  scaleTo={pressScale.subtle}
+                >
+                  <MaterialCommunityIcons
+                    name={s.icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']}
+                    size={20}
+                    color={colors.textMuted}
+                  />
                   <Text style={styles.settingTitle}>{s.title}</Text>
                   <View style={styles.settingRight}>
                     {s.value ? <Text style={styles.settingValue}>{s.value}</Text> : null}
                     <MaterialCommunityIcons name="chevron-right" size={16} color={colors.textMuted} />
                   </View>
-                </Pressable>
+                </TactilePressable>
               ))}
             </View>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(300).duration(400)} style={styles.authSection}>
+          <Animated.View
+            entering={FadeInDown.delay(staggerDelay(6)).duration(effectsTiming.slow.duration)}
+            style={styles.authSection}
+          >
             {isSignedIn ? (
-              <Pressable style={styles.signOutBtn} onPress={() => setIsSignedIn(false)}>
+              <TactilePressable
+                style={styles.signOutBtn}
+                hoverColor={colors.redSoft}
+                hoverStyle={{ opacity: 0.88 }}
+                onPress={() => setIsSignedIn(false)}
+              >
                 <MaterialCommunityIcons name="logout" size={18} color={colors.red} />
                 <Text style={styles.signOutText}>Sign Out</Text>
-              </Pressable>
+              </TactilePressable>
             ) : (
-              <Pressable style={styles.signInBtn} onPress={() => setShowSignIn(true)}>
+              <TactilePressable
+                style={styles.signInBtn}
+                hoverColor={colors.accent}
+                hoverStyle={{ opacity: 0.9 }}
+                onPress={() => setShowSignIn(true)}
+              >
                 <Text style={styles.signInText}>Sign In</Text>
-              </Pressable>
+              </TactilePressable>
             )}
           </Animated.View>
         </ScrollView>
@@ -80,12 +107,24 @@ export default function ProfileScreen() {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Welcome</Text>
             <Text style={styles.modalSubtitle}>Sign in to save your progress</Text>
-            <Pressable style={styles.primaryBtn} onPress={() => { setIsSignedIn(true); setShowSignIn(false); }}>
+            <TactilePressable
+              style={styles.primaryBtn}
+              hoverColor={colors.accent}
+              hoverStyle={{ opacity: 0.9 }}
+              onPress={() => {
+                setIsSignedIn(true);
+                setShowSignIn(false);
+              }}
+            >
               <Text style={styles.primaryBtnText}>Continue as Guest</Text>
-            </Pressable>
-            <Pressable style={styles.cancelBtn} onPress={() => setShowSignIn(false)}>
+            </TactilePressable>
+            <TactilePressable
+              style={styles.cancelBtn}
+              hoverColor={colors.cardHover}
+              onPress={() => setShowSignIn(false)}
+            >
               <Text style={styles.cancelText}>Cancel</Text>
-            </Pressable>
+            </TactilePressable>
           </View>
         </View>
       </Modal>

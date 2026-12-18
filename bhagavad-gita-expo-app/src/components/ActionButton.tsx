@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { colors, radius } from '../theme/colors';
+import { pressScale } from '../theme/motion';
+import { TactilePressable } from './TactilePressable';
 
 interface ActionButtonProps {
   icon: string;
@@ -19,31 +20,21 @@ export function ActionButton({
   activeColor = colors.red,
   size = 22,
 }: ActionButtonProps) {
-  const scale = useSharedValue(1);
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
   return (
-    <Animated.View style={animStyle}>
-      <Pressable
-        style={styles.btn}
-        onPressIn={() => {
-          scale.value = withSpring(0.85, { damping: 15 });
-        }}
-        onPressOut={() => {
-          scale.value = withSpring(1, { damping: 15 });
-        }}
-        onPress={onPress}
-      >
-        <MaterialCommunityIcons
-          name={icon as any}
-          size={size}
-          color={active ? activeColor : colors.textMuted}
-        />
-      </Pressable>
-    </Animated.View>
+    <TactilePressable
+      style={styles.btn}
+      hoverColor={active ? colors.accentMedium : colors.cardHover}
+      pressedStyle={styles.btnPressed}
+      scaleTo={pressScale.compact}
+      haptic="light"
+      onPress={onPress}
+    >
+      <MaterialCommunityIcons
+        name={icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']}
+        size={size}
+        color={active ? activeColor : colors.textMuted}
+      />
+    </TactilePressable>
   );
 }
 
@@ -52,8 +43,14 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  btnPressed: {
+    backgroundColor: colors.cardHover,
+    borderColor: colors.accent,
   },
 });

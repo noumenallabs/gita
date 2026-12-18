@@ -2,7 +2,8 @@
 
 // Mock Expo modules
 jest.mock('expo-haptics', () => ({
-  impactAsync: jest.fn(),
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  selectionAsync: jest.fn().mockResolvedValue(undefined),
   ImpactFeedbackStyle: {
     Light: 'light',
     Medium: 'medium',
@@ -16,6 +17,7 @@ jest.mock('expo-linear-gradient', () => ({
 
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'Ionicons',
+  MaterialCommunityIcons: 'MaterialCommunityIcons',
 }));
 
 jest.mock('@expo/vector-icons/build/Ionicons', () => 'Ionicons');
