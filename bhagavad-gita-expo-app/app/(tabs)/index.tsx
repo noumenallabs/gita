@@ -5,7 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { colors, radius, spacing } from '../../src/theme/colors';
-import { fonts, fontSize, lineHeight as lh } from '../../src/theme/typography';
+import { fonts, fontSize, letterSpacing, lineHeight as lh } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { ChapterPill } from '../../src/components/ChapterPill';
@@ -98,20 +98,20 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   safe: { flex: 1 },
   scroll: { flex: 1 },
-  scrollContent: { paddingTop: spacing.lg, paddingBottom: 100 },
+  scrollContent: { paddingTop: spacing.lg, paddingBottom: spacing.tabBarClearance },
   cardContent: { padding: spacing.xl },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  cardLabel: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.caption, color: colors.textMuted, letterSpacing: 3 },
-  badge: { backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: 'rgba(212,162,76,0.12)', borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 3 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
+  cardLabel: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.caption, color: colors.textMuted, letterSpacing: letterSpacing.widest },
+  badge: { backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.accentBorder, borderRadius: radius.full, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   badgeText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
-  sanskrit: { fontFamily: 'serif', fontSize: fontSize.sanskrit, color: colors.text, lineHeight: fontSize.sanskrit * lh.sanskritTight, marginBottom: 10 },
-  transliteration: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textSoft, lineHeight: fontSize.body * lh.relaxed, fontStyle: 'italic', marginBottom: 10 },
-  english: { fontFamily: fonts.body, fontSize: fontSize.bodyLarge, color: colors.text, lineHeight: fontSize.bodyLarge * lh.relaxed, marginBottom: 14 },
-  readMore: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  sanskrit: { fontFamily: fonts.sanskrit, fontSize: fontSize.sanskrit, color: colors.text, lineHeight: fontSize.sanskrit * lh.sanskritTight, marginBottom: spacing.sm },
+  transliteration: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textSoft, lineHeight: fontSize.body * lh.relaxed, fontStyle: 'italic', marginBottom: spacing.sm },
+  english: { fontFamily: fonts.body, fontSize: fontSize.bodyLarge, color: colors.text, lineHeight: fontSize.bodyLarge * lh.relaxed, marginBottom: spacing.md },
+  readMore: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   readMoreText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
-  loadingWrap: { padding: spacing.xxxl, alignItems: 'center', gap: 8 },
+  loadingWrap: { padding: spacing.xxxl, alignItems: 'center', gap: spacing.sm },
   loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
-  sectionHeader: { paddingHorizontal: spacing.lg, marginTop: 28, marginBottom: 14 },
+  sectionHeader: { paddingHorizontal: spacing.lg, marginTop: spacing.xxl, marginBottom: spacing.md },
   sectionTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text },
-  chapterScroll: { paddingHorizontal: spacing.lg, gap: 12, paddingBottom: 8 },
+  chapterScroll: { paddingHorizontal: spacing.lg, gap: spacing.md, paddingBottom: spacing.sm },
 });

@@ -1,4 +1,3 @@
-import '../src/global.css';
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -9,7 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppProvider } from '../src/context/AppContext';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { ApiError } from '../src/services/httpClient';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { colors } from '../src/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
@@ -59,7 +58,7 @@ export default function RootLayout() {
 
   if ((!fontsLoaded && !fontError) || showOnboarding === null) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
@@ -89,3 +88,12 @@ export default function RootLayout() {
     </ErrorBoundary>
   );
 }
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

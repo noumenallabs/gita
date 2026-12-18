@@ -1,8 +1,8 @@
-import { colors, radius } from './colors';
-import { StyleSheet } from 'react-native';
+import { colors, radius, spacing } from './colors';
+import { StyleSheet, ViewStyle } from 'react-native';
 
-export function cardStyle(opts?: { glow?: boolean }) {
-  const base: any = {
+export function cardStyle(opts?: { glow?: boolean }): ViewStyle {
+  const base: ViewStyle = {
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -25,10 +25,10 @@ export function badgeStyle() {
     color: colors.accent,
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(92,184,150,0.12)',
+    borderColor: colors.accentBorder,
     borderRadius: radius.full,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
   };
 }
 
@@ -38,6 +38,6 @@ export const darkStyles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   content: {
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xxl,
   },
 });

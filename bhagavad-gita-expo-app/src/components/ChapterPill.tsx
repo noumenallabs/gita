@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Text, Pressable, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { colors, radius, spacing } from '../theme/colors';
-import { fonts, fontSize } from '../theme/typography';
+import { fonts, fontSize, letterSpacing } from '../theme/typography';
 
 interface ChapterPillProps {
   number: number;
@@ -57,19 +57,19 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodySemiBold,
     fontSize: fontSize.micro,
     color: colors.textMuted,
-    letterSpacing: 2,
+    letterSpacing: letterSpacing.wider,
     textTransform: 'uppercase' as const,
   },
   name: {
     fontFamily: fonts.bodySemiBold,
     fontSize: fontSize.body,
     color: colors.text,
-    marginTop: 6,
+    marginTop: spacing.xs,
   },
   verseCount: {
     fontFamily: fonts.body,
     fontSize: fontSize.small,
     color: colors.textMuted,
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
 });

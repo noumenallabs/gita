@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { colors } from '../theme/colors';
+import { colors, radius, spacing } from '../theme/colors';
 
 export function SacredBackground() {
   return (
@@ -14,7 +14,7 @@ export function SacredBackground() {
             right: -100,
             width: 300,
             height: 300,
-            borderRadius: 150,
+            borderRadius: radius.full,
             backgroundColor: colors.accent,
             opacity: 0.06,
           },
@@ -29,7 +29,7 @@ export function SacredBackground() {
             left: -80,
             width: 250,
             height: 250,
-            borderRadius: 125,
+            borderRadius: radius.full,
             backgroundColor: colors.accent,
             opacity: 0.03,
           },
@@ -49,7 +49,7 @@ export function OrnamentalDivider({ color = colors.textMuted }: { color?: string
           height: 12,
           backgroundColor: color,
           opacity: 0.3,
-          borderRadius: 6,
+          borderRadius: radius.sm,
           transform: [{ rotate: '45deg' }],
         }}
       />
@@ -65,9 +65,9 @@ const styles = StyleSheet.create({
   dividerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginVertical: 28,
-    paddingHorizontal: 24,
+    gap: spacing.md,
+    marginVertical: spacing.xxl,
+    paddingHorizontal: spacing.xxl,
   },
   dividerLine: {
     flex: 1,

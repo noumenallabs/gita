@@ -2,7 +2,6 @@ import React from 'react';
 import { render, fireEvent, waitFor, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppProvider } from '../../context/AppContext';
-import { ThemeProvider } from '../../context/ThemeContext';
 import { ResponsiveProvider } from '../../context/ResponsiveContext';
 
 // Mock AsyncStorage
@@ -30,9 +29,7 @@ jest.mock('expo-linear-gradient', () => ({
 // Test wrapper component
 const TestWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <AppProvider>
-    <ResponsiveProvider>
-      <ThemeProvider>{children}</ThemeProvider>
-    </ResponsiveProvider>
+    <ResponsiveProvider>{children}</ResponsiveProvider>
   </AppProvider>
 );
 

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, Animated, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Colors } from '../../constants/theme';
+import { colors } from '../../theme/colors';
 import { LoadingAnimations, createAnimatedValue } from '../../utils/animations';
 
 export interface SkeletonProps {
@@ -65,7 +65,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
           width: width as any,
           height,
           borderRadius,
-          backgroundColor: Colors.gray[200],
+          backgroundColor: colors.cardHover,
           overflow: 'hidden',
         },
         getVariantStyles(),
@@ -83,7 +83,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
         }}
       >
         <LinearGradient
-          colors={['transparent', Colors.gray[100], 'transparent']}
+          colors={['transparent', colors.glassSurface, 'transparent']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={{
@@ -145,7 +145,7 @@ export const SkeletonShlokaCard: React.FC<{ style?: ViewStyle }> = ({ style }) =
     ]}
   >
     {/* Header */}
-    <View style={{ padding: 16, backgroundColor: Colors.gray[100] }}>
+    <View style={{ padding: 16, backgroundColor: colors.cardHover }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
           <Skeleton variant="text" width="50%" style={{ marginBottom: 4 }} />
