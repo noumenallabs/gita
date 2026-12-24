@@ -10,6 +10,10 @@ interface ActionButtonProps {
   active?: boolean;
   activeColor?: string;
   size?: number;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  testID?: string;
 }
 
 export function ActionButton({
@@ -18,8 +22,13 @@ export function ActionButton({
   active = false,
   activeColor = colors.red,
   size = 22,
+  disabled = false,
+  accessibilityLabel,
+  accessibilityHint,
+  testID,
 }: ActionButtonProps) {
   const scale = useSharedValue(1);
+  const isDisabled = disabled || !onPress;
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -28,17 +37,25 @@ export function ActionButton({
   return (
     <Animated.View style={animStyle}>
       <Pressable
-        style={styles.btn}
+        testID={testID}
+        disabled={isDisabled}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled: isDisabled, selected: active }}
+        style={[styles.btn, isDisabled && styles.btnDisabled]}
         onPressIn={() => {
-          scale.value = withSpring(0.85, { damping: 15 });
+          if (isDisabled) return;
+          scale.set(withSpring(0.85, { damping: 15 }));
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, { damping: 15 });
+          if (isDisabled) return;
+          scale.set(withSpring(1, { damping: 15 }));
         }}
-        onPress={onPress}
+        onPress={isDisabled ? undefined : onPress}
       >
         <MaterialCommunityIcons
-          name={icon as any}
+          name={icon as keyof typeof MaterialCommunityIcons.glyphMap}
           size={size}
           color={active ? activeColor : colors.textMuted}
         />
@@ -53,7 +70,12 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: radius.lg,
     backgroundColor: 'rgba(255,255,255,0.04)',
+    borderWidth: 1,
+    borderColor: colors.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  btnDisabled: {
+    opacity: 0.4,
   },
 });

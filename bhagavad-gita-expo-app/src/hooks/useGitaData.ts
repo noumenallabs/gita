@@ -8,6 +8,7 @@ import {
 import type { Chapter, Shloka } from '../types';
 import type { ApiSearchResult } from '../types/api';
 import { chapters as localChapters, shlokas as localShlokas } from '../data/gita-data';
+import { isValidVerseRef } from '../utils/verseNavigation';
 
 export interface ChapterWithVerses extends Omit<Chapter, 'verses'> {
   verses: Shloka[];
@@ -100,19 +101,32 @@ export function useChapterVerses(chapterNum: number) {
 }
 
 export function useVerse(chapterNum: number, verseNum: number) {
+  const isValid = isValidVerseRef(chapterNum, verseNum);
+
   return useQuery<Shloka, Error>({
     queryKey: queryKeys.verse(chapterNum, verseNum),
     queryFn: async () => {
+      if (!isValidVerseRef(chapterNum, verseNum)) {
+        throw new Error(`Invalid verse reference: ${chapterNum}.${verseNum}`);
+      }
       try {
         const verse = await api.fetchVerse(chapterNum, verseNum);
         return apiVerseToShloka(verse);
       } catch (e) {
         console.warn('API fetch failed, falling back to local data:', e);
-        return localShlokas.find(s => s.chapter === chapterNum && s.verse === verseNum)!;
+        const fallback = localShlokas.find(
+          s => s.chapter === chapterNum && s.verse === verseNum,
+        );
+        if (!fallback) {
+          throw new Error(
+            `Could not load Bhagavad Gita ${chapterNum}.${verseNum}.`,
+          );
+        }
+        return fallback;
       }
     },
     staleTime: 1000 * 60 * 60,
-    enabled: chapterNum >= 1 && chapterNum <= 18 && verseNum >= 1,
+    enabled: isValid,
   });
 }
 
