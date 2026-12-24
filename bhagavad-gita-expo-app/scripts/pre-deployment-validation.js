@@ -199,7 +199,7 @@ async function runValidation() {
   // 3. Run linting (if available)
   try {
     validationResults.lint = runCommand(
-      'npx eslint src --ext .ts,.tsx --max-warnings 0',
+      'npx eslint src --max-warnings 0',
       'ESLint code quality check'
     );
   } catch (error) {
