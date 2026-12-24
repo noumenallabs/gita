@@ -10,6 +10,8 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(),
   setItem: jest.fn(),
   removeItem: jest.fn(),
+  multiGet: jest.fn(),
+  multiRemove: jest.fn(),
   clear: jest.fn(),
 }));
 
@@ -41,12 +43,21 @@ describe('App Integration Tests', () => {
     jest.clearAllMocks();
     (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
     (AsyncStorage.setItem as jest.Mock).mockResolvedValue(undefined);
+    (AsyncStorage.multiGet as jest.Mock).mockResolvedValue([
+      ['@bhagavad_gita:app_version', '1.0.0'],
+      ['@bhagavad_gita:user_preferences', null],
+      ['@bhagavad_gita:favorites', null],
+    ]);
   });
 
   describe('Data Persistence', () => {
     it('should persist favorites across app sessions', async () => {
       const mockFavorites = JSON.stringify(['1.1', '2.5']);
-      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(mockFavorites);
+      (AsyncStorage.multiGet as jest.Mock).mockResolvedValue([
+        ['@bhagavad_gita:app_version', '1.0.0'],
+        ['@bhagavad_gita:user_preferences', null],
+        ['@bhagavad_gita:favorites', mockFavorites],
+      ]);
 
       const { ShlokaCard } = require('../../components/ShlokaCard');
       const { gitaData } = require('../../data/gita-data');
@@ -60,12 +71,16 @@ describe('App Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(AsyncStorage.getItem).toHaveBeenCalledWith('@bhagavad_gita:favorites');
+        expect(AsyncStorage.multiGet).toHaveBeenCalledWith([
+          '@bhagavad_gita:app_version',
+          '@bhagavad_gita:user_preferences',
+          '@bhagavad_gita:favorites',
+        ]);
       });
     });
 
     it('should handle storage errors gracefully', async () => {
-      (AsyncStorage.getItem as jest.Mock).mockRejectedValue(new Error('Storage error'));
+      (AsyncStorage.multiGet as jest.Mock).mockRejectedValue(new Error('Storage error'));
 
       const { useFavorites } = require('../../hooks/useFavorites');
 

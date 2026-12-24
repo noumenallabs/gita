@@ -20,7 +20,6 @@ jest.mock('@expo/vector-icons', () => ({
 
 jest.mock('@expo/vector-icons/build/Ionicons', () => 'Ionicons');
 
-
 // Mock React Native Reanimated
 jest.mock('react-native-reanimated', () => {
   const Reanimated = require('react-native-reanimated/mock');
@@ -59,6 +58,8 @@ const mockAsyncStorage = {
   getItem: jest.fn(),
   setItem: jest.fn(),
   removeItem: jest.fn(),
+  multiGet: jest.fn().mockResolvedValue([]),
+  multiRemove: jest.fn(),
   clear: jest.fn(),
 };
 jest.mock('@react-native-async-storage/async-storage', () => ({
