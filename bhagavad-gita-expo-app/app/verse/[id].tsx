@@ -10,19 +10,35 @@ import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
+import { NoteEditorModal } from '../../src/components/NoteEditorModal';
 import { useVerse } from '../../src/hooks/useGitaData';
 import { useFavorites } from '../../src/hooks/useFavorites';
+import { useVerseNotes } from '../../src/hooks/useVerseNotes';
 
 export default function VerseDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('meaning');
+  const [noteModalVisible, setNoteModalVisible] = useState(false);
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { getNote, saveNote, deleteNote, syncAddBookmark, syncRemoveBookmark } = useVerseNotes();
 
   const [chapter, verse] = (params.id || '2-47').split('-').map(Number);
   const { data: verseData, isLoading } = useVerse(chapter, verse);
 
-  const isFav = verseData ? isFavorite(verseData.id) : false;
+  const verseId = verseData?.id ?? `${chapter}.${verse}`;
+  const isFav = isFavorite(verseId);
+  const personalNote = getNote(verseId);
+
+  const handleToggleFavorite = async () => {
+    const wasFav = isFav;
+    await toggleFavorite(verseId);
+    if (wasFav) {
+      void syncRemoveBookmark(verseId);
+    } else {
+      void syncAddBookmark(verseId, personalNote || undefined);
+    }
+  };
 
   return (
     <View style={styles.screen}>
@@ -48,7 +64,7 @@ export default function VerseDetailScreen() {
                 <ActionButton
                   icon={isFav ? 'heart' : 'heart-outline'}
                   active={isFav}
-                  onPress={() => verseData && toggleFavorite(verseData.id)}
+                  onPress={handleToggleFavorite}
                 />
                 <ActionButton icon="share-variant" />
               </View>
@@ -111,6 +127,49 @@ export default function VerseDetailScreen() {
                 </View>
               </Animated.View>
 
+              {/* Personal Note Section */}
+              <Animated.View entering={FadeInDown.delay(225).duration(400)}>
+                <View style={styles.noteSection}>
+                  <View style={styles.noteSectionHeader}>
+                    <MaterialCommunityIcons
+                      name="pencil-outline"
+                      size={16}
+                      color={colors.accent}
+                    />
+                    <Text style={styles.noteSectionTitle}>Personal Note</Text>
+                  </View>
+                  {personalNote ? (
+                    <View style={styles.noteCard} testID="verse-detail-note-card">
+                      <Text style={styles.noteCardText}>{personalNote}</Text>
+                      <View style={styles.noteCardFooter}>
+                        <Pressable
+                          testID="verse-detail-edit-note-btn"
+                          onPress={() => setNoteModalVisible(true)}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                        >
+                          <Text style={styles.noteEditLink}>Edit Note</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : (
+                    <Pressable
+                      testID="verse-detail-add-note-btn"
+                      style={styles.addNoteCard}
+                      onPress={() => setNoteModalVisible(true)}
+                      accessibilityRole="button"
+                    >
+                      <MaterialCommunityIcons
+                        name="note-plus-outline"
+                        size={18}
+                        color={colors.accent}
+                      />
+                      <Text style={styles.addNoteCardText}>+ Add personal note</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </Animated.View>
+
               {/* Action Bar */}
               <Animated.View entering={FadeInDown.delay(250).duration(400)}>
                 <View style={styles.actionBar}>
@@ -149,6 +208,19 @@ export default function VerseDetailScreen() {
             </View>
           </Animated.View>
         </ScrollView>
+
+        <NoteEditorModal
+          visible={noteModalVisible}
+          verseTitle={`Chapter ${chapter}, Verse ${verse}`}
+          initialNote={personalNote}
+          onClose={() => setNoteModalVisible(false)}
+          onSave={(nextNote) => saveNote(verseId, nextNote)}
+          onDelete={
+            personalNote
+              ? () => deleteNote(verseId, { removeRemoteBookmark: false })
+              : undefined
+          }
+        />
       </SafeAreaView>
     </View>
   );
@@ -252,6 +324,60 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl,
     marginTop: 24,
     marginBottom: 8,
+  },
+  noteSection: {
+    paddingHorizontal: spacing.lg,
+    marginTop: 20,
+  },
+  noteSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    marginBottom: spacing.sm,
+  },
+  noteSectionTitle: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.body,
+    color: colors.text,
+  },
+  noteCard: {
+    backgroundColor: colors.cardHover,
+    borderWidth: 1,
+    borderColor: 'rgba(212,162,76,0.2)',
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+  },
+  noteCardText: {
+    fontFamily: fonts.bodyItalic,
+    fontSize: fontSize.body,
+    lineHeight: fontSize.body * lh.normal,
+    color: colors.text,
+  },
+  noteCardFooter: {
+    marginTop: spacing.sm,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  noteEditLink: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.small,
+    color: colors.accent,
+  },
+  addNoteCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.xl,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  addNoteCardText: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.body,
+    color: colors.textSoft,
   },
   verseNav: {
     flexDirection: 'row',
