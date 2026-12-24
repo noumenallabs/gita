@@ -10,19 +10,29 @@ import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
-import { useVerse } from '../../src/hooks/useGitaData';
+import { useChapters, useVerse } from '../../src/hooks/useGitaData';
 import { useFavorites } from '../../src/hooks/useFavorites';
+import { getVerseNavigation } from '../../src/utils/chapters';
 
 export default function VerseDetailScreen() {
-  const params = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('meaning');
   const { isFavorite, toggleFavorite } = useFavorites();
 
-  const [chapter, verse] = (params.id || '2-47').split('-').map(Number);
-  const { data: verseData, isLoading } = useVerse(chapter, verse);
+  const rawParam = Array.isArray(params.id) ? params.id[0] : params.id;
+  const rawId = rawParam && rawParam.length > 0 ? rawParam : '2-47';
+  const idParts = rawId.split('-');
+  const chapter = idParts.length === 2 ? Number(idParts[0]) : NaN;
+  const verse = idParts.length === 2 ? Number(idParts[1]) : NaN;
+
+  const { data: chapters } = useChapters();
+  const { data: verseData, isLoading, refetch, isFetching } = useVerse(chapter, verse);
+  const { prev, next, totalVerses, isValid } = getVerseNavigation(chapter, verse, chapters);
 
   const isFav = verseData ? isFavorite(verseData.id) : false;
+  const headerBadgeLabel =
+    Number.isInteger(chapter) && Number.isInteger(verse) ? `${chapter}.${verse}` : rawId;
 
   return (
     <View style={styles.screen}>
@@ -40,9 +50,7 @@ export default function VerseDetailScreen() {
                 <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
               </Pressable>
               <View style={styles.headerBadge}>
-                <Text style={styles.headerBadgeText}>
-                  {chapter}.{verse}
-                </Text>
+                <Text style={styles.headerBadgeText}>{headerBadgeLabel}</Text>
               </View>
               <View style={styles.headerActions}>
                 <ActionButton
@@ -97,11 +105,20 @@ export default function VerseDetailScreen() {
                       ) : (
                         verseData.commentaries?.map((c, i) => (
                           <View key={c.authorKey + i} style={{ marginBottom: 24 }}>
-                            <Text style={{ fontFamily: fonts.bodySemiBold, color: colors.accent, marginBottom: 8, fontSize: fontSize.body }}>
+                            <Text
+                              style={{
+                                fontFamily: fonts.bodySemiBold,
+                                color: colors.accent,
+                                marginBottom: 8,
+                                fontSize: fontSize.body,
+                              }}
+                            >
                               {c.displayName}
                             </Text>
                             <Text style={styles.translationText}>
-                              {c.translations.englishCommentary || c.translations.english || c.translations.hindi}
+                              {c.translations.englishCommentary ||
+                                c.translations.english ||
+                                c.translations.hindi}
                             </Text>
                           </View>
                         )) || <Text style={styles.translationText}>No commentaries available.</Text>
@@ -122,6 +139,25 @@ export default function VerseDetailScreen() {
             <View style={styles.loadingWrap}>
               <MaterialCommunityIcons name="cloud-off-outline" size={32} color={colors.textMuted} />
               <Text style={styles.loadingText}>Could not load verse</Text>
+              <Pressable
+                style={[styles.retryBtn, isFetching && styles.retryBtnDisabled]}
+                onPress={() => {
+                  void refetch();
+                }}
+                disabled={isFetching}
+                accessibilityRole="button"
+                accessibilityLabel="Retry loading verse"
+                accessibilityState={{ disabled: isFetching }}
+              >
+                <MaterialCommunityIcons
+                  name="refresh"
+                  size={16}
+                  color={isFetching ? colors.textMuted : colors.accent}
+                />
+                <Text style={[styles.retryBtnText, isFetching && styles.retryBtnTextDisabled]}>
+                  {isFetching ? 'Retrying...' : 'Retry'}
+                </Text>
+              </Pressable>
             </View>
           )}
 
@@ -129,22 +165,55 @@ export default function VerseDetailScreen() {
           <Animated.View entering={FadeInDown.delay(300).duration(400)}>
             <View style={styles.verseNav}>
               <Pressable
-                style={styles.navBtn}
+                style={[styles.navBtn, !prev && styles.navBtnDisabled]}
                 onPress={() => {
-                  if (verse > 1) router.replace(`/verse/${chapter}-${verse - 1}`);
+                  if (prev) router.replace(`/verse/${prev.chapter}-${prev.verse}`);
                 }}
+                disabled={!prev}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  prev
+                    ? `Previous verse, chapter ${prev.chapter} verse ${prev.verse}`
+                    : 'Previous verse'
+                }
+                accessibilityState={{ disabled: !prev }}
               >
-                <MaterialCommunityIcons name="chevron-left" size={20} color={colors.textMuted} />
-                <Text style={styles.navBtnText}>Previous</Text>
+                <MaterialCommunityIcons
+                  name="chevron-left"
+                  size={20}
+                  color={prev ? colors.accent : colors.textMuted}
+                />
+                <Text style={[styles.navBtnText, !prev && styles.navBtnTextDisabled]}>
+                  Previous
+                </Text>
               </Pressable>
+
+              {isValid && totalVerses > 0 ? (
+                <Text style={styles.verseProgressText} numberOfLines={1}>
+                  {verse} of {totalVerses} verses
+                </Text>
+              ) : (
+                <View style={styles.verseProgressSpacer} />
+              )}
+
               <Pressable
-                style={styles.navBtn}
+                style={[styles.navBtn, !next && styles.navBtnDisabled]}
                 onPress={() => {
-                  router.replace(`/verse/${chapter}-${verse + 1}`);
+                  if (next) router.replace(`/verse/${next.chapter}-${next.verse}`);
                 }}
+                disabled={!next}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  next ? `Next verse, chapter ${next.chapter} verse ${next.verse}` : 'Next verse'
+                }
+                accessibilityState={{ disabled: !next }}
               >
-                <Text style={styles.navBtnText}>Next</Text>
-                <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />
+                <Text style={[styles.navBtnText, !next && styles.navBtnTextDisabled]}>Next</Text>
+                <MaterialCommunityIcons
+                  name="chevron-right"
+                  size={20}
+                  color={next ? colors.accent : colors.textMuted}
+                />
               </Pressable>
             </View>
           </Animated.View>
@@ -213,6 +282,31 @@ const styles = StyleSheet.create({
     fontSize: fontSize.body,
     color: colors.textMuted,
   },
+  retryBtn: {
+    marginTop: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  retryBtnDisabled: {
+    opacity: 0.5,
+  },
+  retryBtnText: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.body,
+    color: colors.accent,
+  },
+  retryBtnTextDisabled: {
+    color: colors.textMuted,
+  },
   sanskritBlock: {
     padding: spacing.xxl,
     alignItems: 'center',
@@ -255,7 +349,9 @@ const styles = StyleSheet.create({
   },
   verseNav: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     marginTop: 16,
   },
@@ -263,11 +359,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    minHeight: 44,
+    paddingHorizontal: 6,
     paddingVertical: 8,
   },
+  navBtnDisabled: {
+    opacity: 0.4,
+  },
   navBtnText: {
-    fontFamily: fonts.body,
+    fontFamily: fonts.bodySemiBold,
     fontSize: fontSize.body,
+    color: colors.accent,
+  },
+  navBtnTextDisabled: {
     color: colors.textMuted,
+  },
+  verseProgressText: {
+    flexShrink: 1,
+    fontFamily: fonts.body,
+    fontSize: fontSize.small,
+    color: colors.textSoft,
+    textAlign: 'center',
+  },
+  verseProgressSpacer: {
+    flex: 1,
   },
 });
