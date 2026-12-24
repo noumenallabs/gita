@@ -82,7 +82,7 @@ export default function HomeScreen() {
                     number={ch.number}
                     name={ch.translation}
                     verseCount={ch.verses}
-                    onPress={() => router.push(`/verse/${ch.number}-1`)}
+                    onPress={() => router.push(`/chapter/${ch.number}`)}
                   />
                 </Animated.View>
               ))}

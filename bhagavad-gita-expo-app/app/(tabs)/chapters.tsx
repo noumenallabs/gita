@@ -40,7 +40,7 @@ export default function ChaptersScreen() {
             <View style={styles.chapterList}>
               {chapters?.map((ch, i) => (
                 <Animated.View key={ch.number} entering={FadeInDown.delay(150 + i * 40).duration(300)}>
-                  <Pressable style={styles.chapterItem} onPress={() => router.push(`/verse/${ch.number}-1`)}>
+                  <Pressable style={styles.chapterItem} onPress={() => router.push(`/chapter/${ch.number}`)}>
                     <View style={styles.chapterLeft}>
                       <View style={styles.chapterNum}>
                         <Text style={styles.chapterNumText}>{ch.number}</Text>
