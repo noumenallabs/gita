@@ -34,6 +34,8 @@ export interface Chapter {
   summary: string;
 }
 
+export type ReadingLanguage = 'english' | 'hindi' | 'sanskrit';
+
 export interface UserPreferences {
   favoriteShlokas: string[];
   defaultTranslationView: TranslationView;
@@ -41,6 +43,8 @@ export interface UserPreferences {
   fontSize: 'small' | 'medium' | 'large';
   showSanskrit: boolean;
   highContrast?: boolean;
+  language: ReadingLanguage;
+  notificationsEnabled: boolean;
 }
 
 export type TranslationView = 'english' | 'wordByWord' | 'commentary';

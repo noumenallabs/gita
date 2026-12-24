@@ -6,18 +6,22 @@ const STORAGE_KEYS = {
   FAVORITES: '@bhagavad_gita:favorites',
   USER_PREFERENCES: '@bhagavad_gita:user_preferences',
   APP_VERSION: '@bhagavad_gita:app_version',
+  GUEST_SIGNED_IN: '@bhagavad_gita:guest_signed_in',
 } as const;
 
 // Current app version for data migration
 const CURRENT_APP_VERSION = '1.0.0';
 
 // Default user preferences
-const DEFAULT_USER_PREFERENCES: UserPreferences = {
+export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   favoriteShlokas: [],
   defaultTranslationView: 'english',
-  theme: 'light',
+  theme: 'dark',
   fontSize: 'medium',
   showSanskrit: true,
+  highContrast: false,
+  language: 'english',
+  notificationsEnabled: false,
 };
 
 /**
@@ -196,6 +200,30 @@ export class StorageService {
   }
 
   /**
+   * Save guest sign-in status to AsyncStorage
+   */
+  static async saveGuestSignInStatus(isSignedIn: boolean): Promise<void> {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEYS.GUEST_SIGNED_IN, isSignedIn ? 'true' : 'false');
+    } catch (error) {
+      console.error('Error saving guest sign-in status:', error);
+    }
+  }
+
+  /**
+   * Load guest sign-in status from AsyncStorage
+   */
+  static async loadGuestSignInStatus(): Promise<boolean> {
+    try {
+      const value = await AsyncStorage.getItem(STORAGE_KEYS.GUEST_SIGNED_IN);
+      return value === 'true';
+    } catch (error) {
+      console.error('Error loading guest sign-in status:', error);
+      return false;
+    }
+  }
+
+  /**
    * Clear all stored data (useful for debugging or reset functionality)
    */
   static async clearAllData(): Promise<void> {
@@ -204,6 +232,7 @@ export class StorageService {
         STORAGE_KEYS.FAVORITES,
         STORAGE_KEYS.USER_PREFERENCES,
         STORAGE_KEYS.APP_VERSION,
+        STORAGE_KEYS.GUEST_SIGNED_IN,
       ]);
     } catch (error) {
       console.error('Error clearing all data:', error);
@@ -323,6 +352,8 @@ export const {
   saveUserPreferences,
   loadUserPreferences,
   updateUserPreference,
+  saveGuestSignInStatus,
+  loadGuestSignInStatus,
   clearAllData,
   performDataMigration,
   getStorageStats,

@@ -1,5 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { colors, radius, spacing } from '../theme/colors';
+import { fonts, fontSize } from '../theme/typography';
 
 interface Props {
   children: React.ReactNode;
@@ -38,12 +40,16 @@ export class ErrorBoundary extends React.Component<Props, State> {
       }
 
       return (
-        <View style={styles.container}>
+        <View style={styles.container} testID="error-boundary-container">
           <Text style={styles.title}>Something went wrong</Text>
           <Text style={styles.message}>
             {this.state.error?.message ?? 'An unexpected error occurred'}
           </Text>
-          <Pressable style={styles.button} onPress={this.handleRetry}>
+          <Pressable
+            style={styles.button}
+            onPress={this.handleRetry}
+            testID="error-boundary-retry"
+          >
             <Text style={styles.buttonText}>Try Again</Text>
           </Pressable>
         </View>
@@ -59,28 +65,32 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: spacing.xxl,
+    backgroundColor: colors.bg,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '600',
-    marginBottom: 8,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: fontSize.heading,
+    color: colors.text,
+    marginBottom: spacing.sm,
+    textAlign: 'center',
   },
   message: {
-    fontSize: 14,
+    fontFamily: fonts.body,
+    fontSize: fontSize.body,
+    color: colors.textSoft,
     textAlign: 'center',
-    marginBottom: 24,
-    opacity: 0.7,
+    marginBottom: spacing.xxl,
   },
   button: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: '#f97316',
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.md,
+    borderRadius: radius.xl,
+    backgroundColor: colors.accent,
   },
   buttonText: {
-    color: '#ffffff',
-    fontWeight: '600',
-    fontSize: 16,
+    fontFamily: fonts.bodySemiBold,
+    color: colors.bg,
+    fontSize: fontSize.bodyLarge,
   },
 });

@@ -7,6 +7,8 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppProvider } from '../src/context/AppContext';
+import { ResponsiveProvider } from '../src/context/ResponsiveContext';
+import { ThemeProvider } from '../src/context/ThemeContext';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { ApiError } from '../src/services/httpClient';
 import { View, ActivityIndicator } from 'react-native';
@@ -79,10 +81,14 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider>
           <AppProvider>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="verse/[id]" options={{ headerShown: false }} />
-            </Stack>
+            <ResponsiveProvider>
+              <ThemeProvider>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen name="verse/[id]" options={{ headerShown: false }} />
+                </Stack>
+              </ThemeProvider>
+            </ResponsiveProvider>
           </AppProvider>
         </SafeAreaProvider>
       </QueryClientProvider>
