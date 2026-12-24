@@ -67,6 +67,15 @@ export default function HomeScreen() {
           <Animated.View entering={FadeInDown.delay(200).duration(400)}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Chapters</Text>
+              <Pressable
+                style={styles.seeAllBtn}
+                onPress={() => router.push('/(tabs)/chapters')}
+                accessibilityRole="link"
+                accessibilityLabel="See all chapters"
+              >
+                <Text style={styles.seeAllText}>See All</Text>
+                <MaterialCommunityIcons name="chevron-right" size={16} color={colors.accent} />
+              </Pressable>
             </View>
           </Animated.View>
 
@@ -82,7 +91,7 @@ export default function HomeScreen() {
                     number={ch.number}
                     name={ch.translation}
                     verseCount={ch.verses}
-                    onPress={() => router.push(`/verse/${ch.number}-1`)}
+                    onPress={() => router.push(`/chapter/${ch.number}`)}
                   />
                 </Animated.View>
               ))}
@@ -111,7 +120,16 @@ const styles = StyleSheet.create({
   readMoreText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
   loadingWrap: { padding: spacing.xxxl, alignItems: 'center', gap: 8 },
   loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
-  sectionHeader: { paddingHorizontal: spacing.lg, marginTop: 28, marginBottom: 14 },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    marginTop: 28,
+    marginBottom: 14,
+  },
   sectionTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text },
+  seeAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },
+  seeAllText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
   chapterScroll: { paddingHorizontal: spacing.lg, gap: 12, paddingBottom: 8 },
 });
