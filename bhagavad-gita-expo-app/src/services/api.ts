@@ -19,8 +19,8 @@ function getClient() {
   if (!client) {
     client = createHttpClient({
       baseUrl: getApiBaseUrl(),
-      timeout: 15000,
-      retries: 2,
+      timeout: 5000,
+      retries: 1,
     });
   }
   return client;
