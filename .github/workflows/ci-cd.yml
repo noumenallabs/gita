@@ -9,8 +9,12 @@ on:
     types: [published]
 
 env:
-  NODE_VERSION: '18'
+  NODE_VERSION: '22'
   EXPO_CLI_VERSION: 'latest'
+
+defaults:
+  run:
+    working-directory: bhagavad-gita-expo-app
 
 jobs:
   # Code Quality & Testing
@@ -26,6 +30,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          cache-dependency-path: bhagavad-gita-expo-app/package-lock.json
 
       - name: 📦 Install dependencies
         run: npm ci --legacy-peer-deps
@@ -43,7 +48,7 @@ jobs:
         run: npm run test -- --coverage --watchAll=false
 
       - name: 📊 Upload coverage to Codecov
-        uses: codecov/codecov-action@v3
+        uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
@@ -63,6 +68,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          cache-dependency-path: bhagavad-gita-expo-app/package-lock.json
 
       - name: 🏗 Setup EAS
         uses: expo/expo-github-action@v8
@@ -91,6 +97,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          cache-dependency-path: bhagavad-gita-expo-app/package-lock.json
 
       - name: 🏗 Setup EAS
         uses: expo/expo-github-action@v8
@@ -120,6 +127,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          cache-dependency-path: bhagavad-gita-expo-app/package-lock.json
 
       - name: 🏗 Setup EAS
         uses: expo/expo-github-action@v8
@@ -149,6 +157,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          cache-dependency-path: bhagavad-gita-expo-app/package-lock.json
 
       - name: 🏗 Setup EAS
         uses: expo/expo-github-action@v8
@@ -181,15 +190,11 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          cache-dependency-path: bhagavad-gita-expo-app/package-lock.json
 
       - name: 🔒 Run security audit
         run: npm audit --audit-level=high
 
-      - name: 🔍 Check for vulnerabilities
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      
       - name: 📦 Install dependencies
         run: npm ci --legacy-peer-deps
 
