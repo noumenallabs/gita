@@ -6,8 +6,8 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
-import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
+import { ActionButton } from '../../src/components/ActionButton';
 import { useChapters } from '../../src/hooks/useGitaData';
 
 export default function ChaptersScreen() {
@@ -16,7 +16,6 @@ export default function ChaptersScreen() {
 
   const totalChapters = 18;
   const loadedCount = chapters?.length || 0;
-  const progressPercent = Math.round((loadedCount / totalChapters) * 100);
 
   return (
     <View style={styles.screen}>
@@ -26,8 +25,18 @@ export default function ChaptersScreen() {
           <Animated.View entering={FadeInDown.duration(400)}>
             <View style={styles.headerRow}>
               <Text style={styles.screenTitle}>Chapters</Text>
-              <View style={styles.headerBadge}>
-                <Text style={styles.headerBadgeText}>{loadedCount} / {totalChapters}</Text>
+              <View style={styles.headerRight}>
+                <View style={styles.headerBadge}>
+                  <Text style={styles.headerBadgeText}>
+                    {loadedCount} / {totalChapters}
+                  </Text>
+                </View>
+                <ActionButton
+                  icon="magnify"
+                  accessibilityLabel="Search verses"
+                  testID="chapters-search-button"
+                  onPress={() => router.push('/search')}
+                />
               </View>
             </View>
           </Animated.View>
@@ -71,10 +80,10 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { paddingTop: spacing.lg, paddingBottom: 100 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: 20 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text },
   headerBadge: { backgroundColor: colors.accentSoft, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
   headerBadgeText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
-  progressCard: { padding: spacing.xl },
   loadingWrap: { padding: spacing.xxxl, alignItems: 'center' },
   loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
   chapterList: { paddingHorizontal: spacing.lg, gap: 8 },

@@ -8,6 +8,58 @@ import {
 import type { Chapter, Shloka } from '../types';
 import type { ApiSearchResult } from '../types/api';
 import { chapters as localChapters, shlokas as localShlokas } from '../data/gita-data';
+import { LOCAL_COLLECTIONS, getLocalCollectionDetail } from '../data/collections';
+import { createSearchIndex, searchShlokas, stripDiacritics } from '../utils/search';
+
+const localSearchIndex = createSearchIndex(localShlokas);
+
+export interface VerseReference {
+  chapter: number;
+  verse: number;
+}
+
+export function parseVerseReference(query: string): VerseReference | null {
+  const match = query.trim().match(/^(\d{1,2})\s*[.:-]\s*(\d{1,3})$/);
+  if (!match) return null;
+  const chapter = Number(match[1]);
+  const verse = Number(match[2]);
+  if (chapter < 1 || chapter > 18 || verse < 1 || verse > 78) {
+    return null;
+  }
+  return { chapter, verse };
+}
+
+function prioritizeVerseReference(
+  results: ApiSearchResult[],
+  ref: VerseReference | null
+): ApiSearchResult[] {
+  if (!ref) return results;
+  const exactIdx = results.findIndex(
+    item => item.chapter_number === ref.chapter && item.verse_number === ref.verse
+  );
+  if (exactIdx > 0) {
+    const copy = [...results];
+    const [exact] = copy.splice(exactIdx, 1);
+    return [exact, ...copy];
+  }
+  if (exactIdx === -1) {
+    const localExact = localShlokas.find(
+      s => s.chapter === ref.chapter && s.verse === ref.verse
+    );
+    if (localExact) {
+      return [
+        {
+          chapter_number: localExact.chapter,
+          verse_number: localExact.verse,
+          slok: localExact.sanskrit,
+          text: localExact.translations.english,
+        },
+        ...results,
+      ];
+    }
+  }
+  return results;
+}
 
 export interface ChapterWithVerses extends Omit<Chapter, 'verses'> {
   verses: Shloka[];
@@ -157,33 +209,58 @@ export function useRandomVerse() {
   });
 }
 
+export interface SearchVersesResponse {
+  results: ApiSearchResult[];
+  count: number;
+  isOffline: boolean;
+}
+
 export function useSearchVerses(query: string) {
-  return useQuery<{ results: ApiSearchResult[]; count: number }, Error>({
-    queryKey: queryKeys.search(query),
+  const trimmed = query.trim();
+
+  return useQuery<SearchVersesResponse, Error>({
+    queryKey: queryKeys.search(trimmed),
     queryFn: async () => {
+      const ref = parseVerseReference(trimmed);
       try {
-        const data = await api.searchVerses(query, 30, 0);
-        return { results: data.results, count: data.count };
+        const data = await api.searchVerses(trimmed, 30, 0);
+        const prioritized = prioritizeVerseReference(data.results, ref);
+        return {
+          results: prioritized,
+          count: Math.max(data.count, prioritized.length),
+          isOffline: false,
+        };
       } catch (e) {
         console.warn('API fetch failed, falling back to local search data:', e);
-        const lowerQuery = query.toLowerCase();
-        const localMatches = localShlokas.filter(s => 
-          s.sanskrit.toLowerCase().includes(lowerQuery) || 
-          s.translations.english.toLowerCase().includes(lowerQuery)
-        ).slice(0, 30);
-        return { 
-          results: localMatches.map(s => ({
-            chapter_number: s.chapter,
-            verse_number: s.verse,
-            slok: s.sanskrit,
-            text: s.translations.english
-          })), 
-          count: localMatches.length 
+        const normalizedQuery = stripDiacritics(trimmed);
+        const searchQuery = ref ? `${ref.chapter}.${ref.verse}` : normalizedQuery;
+        const rankedMatches = searchShlokas(searchQuery, localShlokas, localSearchIndex, 30);
+
+        const mapped: ApiSearchResult[] = rankedMatches.map(match => {
+          const isRefSnippet = match.matchText.startsWith('Chapter ');
+          const snippet =
+            isRefSnippet || match.matchType === 'sanskrit'
+              ? match.shloka.translations.english
+              : match.matchText || match.shloka.translations.english;
+
+          return {
+            chapter_number: match.shloka.chapter,
+            verse_number: match.shloka.verse,
+            slok: match.shloka.sanskrit,
+            text: snippet,
+          };
+        });
+
+        const prioritized = prioritizeVerseReference(mapped, ref);
+        return {
+          results: prioritized,
+          count: prioritized.length,
+          isOffline: true,
         };
       }
     },
     staleTime: 1000 * 60 * 5,
-    enabled: query.trim().length >= 2,
+    enabled: trimmed.length >= 2,
   });
 }
 
@@ -207,10 +284,11 @@ export function useCollections() {
     queryKey: queryKeys.collections,
     queryFn: async () => {
       try {
-        return await api.fetchCollections();
+        const data = await api.fetchCollections();
+        return data.length > 0 ? data : LOCAL_COLLECTIONS;
       } catch (e) {
-        console.warn('API fetch failed for collections:', e);
-        return [];
+        console.warn('API fetch failed for collections, using curated local topics:', e);
+        return LOCAL_COLLECTIONS;
       }
     },
     staleTime: 1000 * 60 * 60 * 24,
@@ -222,10 +300,26 @@ export function useCollection(key: string) {
     queryKey: queryKeys.collection(key),
     queryFn: async () => {
       try {
-        return await api.fetchCollection(key);
+        const data = await api.fetchCollection(key);
+        return { ...data, isOffline: false };
       } catch (e) {
-        console.warn('API fetch failed for collection detail:', e);
-        return { verses: [], id: 0, key, title_en: 'Offline', sort_order: 0, icon_emoji: null, title_hi: null, description_en: null, description_hi: null };
+        console.warn('API fetch failed for collection detail, using local fallback:', e);
+        const localDetail = getLocalCollectionDetail(key);
+        if (localDetail) {
+          return { ...localDetail, isOffline: true };
+        }
+        return {
+          verses: [],
+          id: 0,
+          key,
+          title_en: key,
+          sort_order: 0,
+          icon_emoji: null,
+          title_hi: null,
+          description_en: null,
+          description_hi: null,
+          isOffline: true,
+        };
       }
     },
     staleTime: 1000 * 60 * 60 * 24,
