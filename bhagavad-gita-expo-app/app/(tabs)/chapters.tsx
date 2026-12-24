@@ -6,8 +6,8 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
-import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
+import { SkeletonChapterCard } from '../../src/components/Skeleton';
 import { useChapters } from '../../src/hooks/useGitaData';
 
 export default function ChaptersScreen() {
@@ -16,7 +16,6 @@ export default function ChaptersScreen() {
 
   const totalChapters = 18;
   const loadedCount = chapters?.length || 0;
-  const progressPercent = Math.round((loadedCount / totalChapters) * 100);
 
   return (
     <View style={styles.screen}>
@@ -33,8 +32,10 @@ export default function ChaptersScreen() {
           </Animated.View>
 
           {isLoading ? (
-            <View style={styles.loadingWrap}>
-              <Text style={styles.loadingText}>Loading chapters...</Text>
+            <View style={styles.chapterList} testID="chapters-skeleton">
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                <SkeletonChapterCard key={i} />
+              ))}
             </View>
           ) : (
             <View style={styles.chapterList}>
@@ -74,9 +75,6 @@ const styles = StyleSheet.create({
   screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text },
   headerBadge: { backgroundColor: colors.accentSoft, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
   headerBadgeText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
-  progressCard: { padding: spacing.xl },
-  loadingWrap: { padding: spacing.xxxl, alignItems: 'center' },
-  loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
   chapterList: { paddingHorizontal: spacing.lg, gap: 8 },
   chapterItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: 14 },
   chapterLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },

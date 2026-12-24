@@ -9,8 +9,13 @@ import { fonts, fontSize } from '../src/theme/typography';
 
 export default function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
   const handleComplete = async () => {
-    await AsyncStorage.setItem('onboarding_complete', 'true');
-    onComplete?.();
+    try {
+      await AsyncStorage.setItem('onboarding_complete', 'true');
+    } catch (error) {
+      console.error('Failed to save onboarding completion state:', error);
+    } finally {
+      onComplete?.();
+    }
   };
 
   return (
