@@ -5,8 +5,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { colors, radius, spacing } from '../../src/theme/colors';
-import { fonts, fontSize } from '../../src/theme/typography';
-import { cardStyle } from '../../src/theme/cardStyles';
+import { fonts, fontSize, lineHeight as lh, tabularNums } from '../../src/theme/typography';
+import { getSanskritTextProps } from '../../src/utils/textOptimization';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { useChapters } from '../../src/hooks/useGitaData';
 
@@ -16,7 +16,6 @@ export default function ChaptersScreen() {
 
   const totalChapters = 18;
   const loadedCount = chapters?.length || 0;
-  const progressPercent = Math.round((loadedCount / totalChapters) * 100);
 
   return (
     <View style={styles.screen}>
@@ -47,7 +46,9 @@ export default function ChaptersScreen() {
                       </View>
                       <View style={styles.chapterInfo}>
                         <Text style={styles.chapterName}>{ch.translation}</Text>
-                        <Text style={styles.chapterSanskrit}>{ch.name}</Text>
+                        <Text {...getSanskritTextProps()} style={styles.chapterSanskrit}>
+                          {ch.name}
+                        </Text>
                       </View>
                     </View>
                     <View style={styles.chapterRight}>
@@ -73,18 +74,23 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: 20 },
   screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text },
   headerBadge: { backgroundColor: colors.accentSoft, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
-  headerBadgeText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
-  progressCard: { padding: spacing.xl },
+  headerBadgeText: { fontFamily: fonts.uiSemiBold, fontSize: fontSize.small, color: colors.accent, fontVariant: tabularNums },
   loadingWrap: { padding: spacing.xxxl, alignItems: 'center' },
-  loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
+  loadingText: { fontFamily: fonts.ui, fontSize: fontSize.ui, color: colors.textMuted },
   chapterList: { paddingHorizontal: spacing.lg, gap: 8 },
   chapterItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: 14 },
   chapterLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   chapterNum: { width: 32, height: 32, borderRadius: radius.lg, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  chapterNumText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
+  chapterNumText: { fontFamily: fonts.uiSemiBold, fontSize: fontSize.small, color: colors.accent, fontVariant: tabularNums },
   chapterInfo: { flex: 1 },
-  chapterName: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text },
-  chapterSanskrit: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted, marginTop: 1 },
+  chapterName: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.bodyLarge, color: colors.text },
+  chapterSanskrit: {
+    fontFamily: fonts.sanskrit,
+    fontSize: fontSize.sanskritSmall,
+    lineHeight: Math.round(fontSize.sanskritSmall * lh.sanskritTight),
+    color: colors.textSoft,
+    marginTop: 2,
+  },
   chapterRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  verseCount: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted },
+  verseCount: { fontFamily: fonts.ui, fontSize: fontSize.small, color: colors.textMuted, fontVariant: tabularNums },
 });

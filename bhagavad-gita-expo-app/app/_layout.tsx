@@ -35,6 +35,9 @@ export default function RootLayout() {
     'CormorantGaramond-Regular': require('../assets/fonts/CormorantGaramond-Regular.ttf'),
     'CormorantGaramond-SemiBold': require('../assets/fonts/CormorantGaramond-SemiBold.ttf'),
     'CormorantGaramond-Italic': require('../assets/fonts/CormorantGaramond-Italic.ttf'),
+    NotoSerifDevanagari: require('../assets/fonts/NotoSerifDevanagari.ttf'),
+    'Inter-Regular': require('../assets/fonts/Inter-Regular.ttf'),
+    'Inter-SemiBold': require('../assets/fonts/Inter-SemiBold.ttf'),
   });
 
   const [showOnboarding, setShowOnboarding] = useState<boolean | null>(null);

@@ -1,27 +1,25 @@
 /**
  * Text rendering optimization utilities for Sanskrit and multilingual content
  */
+import type { TextProps } from 'react-native';
+import { fonts, lineHeight as lh } from '../theme/typography';
 
 /**
  * Get optimized text rendering props for Sanskrit text
  */
-export const getSanskritTextProps = () => ({
-  includeFontPadding: false, // Reduces extra padding on Android
-  textAlignVertical: 'center',
+export const getSanskritTextProps = (): Partial<TextProps> => ({
   allowFontScaling: true,
-  maxFontSizeMultiplier: 1.3, // Limit scaling for readability
+  maxFontSizeMultiplier: 1.3, // Limit scaling for readability and matra clarity
   adjustsFontSizeToFit: process.env.EXPO_OS === 'ios',
-  minimumFontScale: 0.8,
+  minimumFontScale: 0.85,
 });
 
 /**
  * Get optimized text rendering props for transliteration text
  */
-export const getTransliterationTextProps = () => ({
-  includeFontPadding: false,
-  textAlignVertical: 'center',
+export const getTransliterationTextProps = (): Partial<TextProps> => ({
   allowFontScaling: true,
-  maxFontSizeMultiplier: 1.2,
+  maxFontSizeMultiplier: 1.25,
   adjustsFontSizeToFit: process.env.EXPO_OS === 'ios',
   minimumFontScale: 0.9,
 });
@@ -29,8 +27,7 @@ export const getTransliterationTextProps = () => ({
 /**
  * Get optimized text rendering props for translation text
  */
-export const getTranslationTextProps = () => ({
-  includeFontPadding: false,
+export const getTranslationTextProps = (): Partial<TextProps> => ({
   allowFontScaling: true,
   maxFontSizeMultiplier: 1.5, // Allow more scaling for accessibility
   adjustsFontSizeToFit: false, // Keep false for long translations
@@ -54,22 +51,16 @@ export const containsSanskrit = (text: string): boolean => {
 };
 
 /**
- * Get font family for Sanskrit text based on platform
+ * Get font family for Sanskrit text using the bundled Devanagari typeface
  */
-export const getSanskritFontFamily = (): string => {
-  if (process.env.EXPO_OS === 'ios') {
-    return 'Kohinoor Devanagari'; // iOS system font for Devanagari
-  } else {
-    return 'Noto Sans Devanagari'; // Android system font for Devanagari
-  }
-};
+export const getSanskritFontFamily = (): string => fonts.sanskrit;
 
 /**
  * Calculate optimal line height for multilingual text
  */
 export const getOptimalLineHeight = (fontSize: number, hasDevanagari: boolean): number => {
-  // Sanskrit text needs more line height due to diacritics
-  const multiplier = hasDevanagari ? 1.6 : 1.4;
+  // Devanagari text requires 1.75x–1.9x line height to prevent matra and conjunct clipping
+  const multiplier = hasDevanagari ? lh.sanskrit : lh.normal;
   return Math.round(fontSize * multiplier);
 };
 
