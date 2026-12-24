@@ -24,4 +24,5 @@ export { StatsGrid } from './StatsGrid';
 export { SectionHeader } from './SectionHeader';
 export { AnimatedIcon } from './AnimatedIcon';
 export { FrostedNavBar } from './FrostedNavBar';
+export { ScreenContainer, type ScreenContainerProps } from './ScreenContainer';
 export * from './ui';
