@@ -21,15 +21,6 @@
       "shlokas"
     ],
     "primaryColor": "#110b04",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#110b04"
-    },
-    "assetBundlePatterns": [
-      "assets/*.png"
-    ],
-    "jsEngine": "hermes",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.bhagavadgita.app",
@@ -67,7 +58,6 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#110b04"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.bhagavadgita.app",
       "versionCode": 1,
