@@ -1,16 +1,20 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Tabs } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors } from '../../src/theme/colors';
 import { Platform, StyleSheet } from 'react-native';
+import { useTheme } from '../../src/context/ThemeContext';
+import { ThemePalette } from '../../src/theme/colors';
 
 export default function TabLayout() {
+  const { palette } = useTheme();
+  const styles = useMemo(() => createStyles(palette), [palette]);
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: palette.primary,
+        tabBarInactiveTintColor: palette.onSurfaceMuted,
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabLabel,
       }}
@@ -19,7 +23,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ focused, color, size }) => (
+          tabBarIcon: ({ focused, color }) => (
             <MaterialCommunityIcons
               name={focused ? 'home' : 'home-outline'}
               size={22}
@@ -32,7 +36,7 @@ export default function TabLayout() {
         name="chapters"
         options={{
           title: 'Chapters',
-          tabBarIcon: ({ focused, color, size }) => (
+          tabBarIcon: ({ focused, color }) => (
             <MaterialCommunityIcons
               name={focused ? 'book-open' : 'book-open-outline'}
               size={22}
@@ -45,7 +49,7 @@ export default function TabLayout() {
         name="favorites"
         options={{
           title: 'Favorites',
-          tabBarIcon: ({ focused, color, size }) => (
+          tabBarIcon: ({ focused, color }) => (
             <MaterialCommunityIcons
               name={focused ? 'heart' : 'heart-outline'}
               size={22}
@@ -58,7 +62,7 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ focused, color, size }) => (
+          tabBarIcon: ({ focused, color }) => (
             <MaterialCommunityIcons
               name={focused ? 'account' : 'account-outline'}
               size={22}
@@ -71,18 +75,19 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
-  tabBar: {
-    backgroundColor: `${colors.bgDeep}e6`,
-    borderTopColor: `${colors.border}80`,
-    borderTopWidth: 1,
-    height: Platform.OS === 'web' ? 64 : 80,
-    paddingBottom: Platform.OS === 'web' ? 8 : 24,
-    paddingTop: 8,
-  },
-  tabLabel: {
-    fontSize: 10,
-    fontFamily: 'CormorantGaramond-SemiBold',
-    letterSpacing: 0.5,
-  },
-});
+const createStyles = (palette: ThemePalette) =>
+  StyleSheet.create({
+    tabBar: {
+      backgroundColor: palette.tabBarBg,
+      borderTopColor: palette.tabBarBorder,
+      borderTopWidth: 1,
+      height: Platform.OS === 'web' ? 64 : 80,
+      paddingBottom: Platform.OS === 'web' ? 8 : 24,
+      paddingTop: 8,
+    },
+    tabLabel: {
+      fontSize: 10,
+      fontFamily: 'CormorantGaramond-SemiBold',
+      letterSpacing: 0.5,
+    },
+  });

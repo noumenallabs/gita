@@ -1,13 +1,17 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { colors, radius, spacing } from '../src/theme/colors';
+import { useTheme } from '../src/context/ThemeContext';
+import { radius, spacing, ThemePalette } from '../src/theme/colors';
 import { fonts, fontSize } from '../src/theme/typography';
 
 export default function OnboardingScreen({ onComplete }: { onComplete?: () => void }) {
+  const { palette } = useTheme();
+  const styles = useMemo(() => createStyles(palette), [palette]);
+
   const handleComplete = async () => {
     await AsyncStorage.setItem('onboarding_complete', 'true');
     onComplete?.();
@@ -25,14 +29,15 @@ export default function OnboardingScreen({ onComplete }: { onComplete?: () => vo
             <Text style={styles.title}>Bhagavad Gita</Text>
             <Text style={styles.subtitle}>Complete Collection · 701 Verses</Text>
             <Text style={styles.tagline}>
-              Experience the timeless wisdom of Krishna's teachings with Sanskrit text, translations, and commentary from 22 renowned scholars.
+              Experience the timeless wisdom of Krishna&apos;s teachings with Sanskrit text,
+              translations, and commentary from 22 renowned scholars.
             </Text>
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(600).duration(400)}>
             <Pressable style={styles.btn} onPress={handleComplete}>
               <Text style={styles.btnText}>Begin Reading</Text>
-              <MaterialCommunityIcons name="arrow-right" size={18} color="#fff" />
+              <MaterialCommunityIcons name="arrow-right" size={18} color={palette.onPrimary} />
             </Pressable>
           </Animated.View>
         </View>
@@ -41,64 +46,65 @@ export default function OnboardingScreen({ onComplete }: { onComplete?: () => vo
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  safe: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: spacing.xxxl,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  omWrap: {
-    marginBottom: 32,
-  },
-  om: {
-    fontSize: 64,
-    color: colors.accent,
-  },
-  textBlock: {
-    alignItems: 'center',
-    marginBottom: 48,
-  },
-  title: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 28,
-    color: colors.text,
-    letterSpacing: 1,
-    marginBottom: 6,
-  },
-  subtitle: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.body,
-    color: colors.accent,
-    marginBottom: 16,
-  },
-  tagline: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.body,
-    color: colors.textSoft,
-    textAlign: 'center',
-    lineHeight: fontSize.body * 1.7,
-    paddingHorizontal: 16,
-  },
-  btn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.accent,
-    borderRadius: radius.xl,
-    paddingHorizontal: 32,
-    paddingVertical: 16,
-  },
-  btnText: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: fontSize.body,
-    color: '#fff',
-  },
-});
+const createStyles = (palette: ThemePalette) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: palette.surface,
+    },
+    safe: {
+      flex: 1,
+    },
+    content: {
+      flex: 1,
+      paddingHorizontal: spacing.xxxl,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    omWrap: {
+      marginBottom: 32,
+    },
+    om: {
+      fontSize: 64,
+      color: palette.primary,
+    },
+    textBlock: {
+      alignItems: 'center',
+      marginBottom: 48,
+    },
+    title: {
+      fontFamily: fonts.bodySemiBold,
+      fontSize: 28,
+      color: palette.onSurface,
+      letterSpacing: 1,
+      marginBottom: 6,
+    },
+    subtitle: {
+      fontFamily: fonts.body,
+      fontSize: fontSize.body,
+      color: palette.primary,
+      marginBottom: 16,
+    },
+    tagline: {
+      fontFamily: fonts.body,
+      fontSize: fontSize.body,
+      color: palette.onSurfaceVariant,
+      textAlign: 'center',
+      lineHeight: fontSize.body * 1.7,
+      paddingHorizontal: 16,
+    },
+    btn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: palette.primary,
+      borderRadius: radius.xl,
+      paddingHorizontal: 32,
+      paddingVertical: 16,
+    },
+    btnText: {
+      fontFamily: fonts.bodySemiBold,
+      fontSize: fontSize.body,
+      color: palette.onPrimary,
+    },
+  });

@@ -1,15 +1,18 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SacredBackground } from '../../src/components/SacredBackground';
-import { colors, spacing, radius } from '../../src/theme/colors';
+import { useTheme } from '../../src/context/ThemeContext';
+import { spacing, radius, ThemePalette } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
 import { useFavorites } from '../../src/hooks/useFavorites';
 
 export default function FavoritesScreen() {
+  const { palette } = useTheme();
+  const styles = useMemo(() => createStyles(palette), [palette]);
   const { favorites, toggleFavorite } = useFavorites();
   const router = useRouter();
 
@@ -23,8 +26,12 @@ export default function FavoritesScreen() {
 
         {favorites.length === 0 ? (
           <View style={styles.emptyWrap}>
-            <MaterialCommunityIcons name="heart-broken-outline" size={48} color={colors.textMuted} />
-            <Text style={styles.emptyText}>You haven't favorited any verses yet.</Text>
+            <MaterialCommunityIcons
+              name="heart-broken-outline"
+              size={48}
+              color={palette.onSurfaceMuted}
+            />
+            <Text style={styles.emptyText}>You haven&apos;t favorited any verses yet.</Text>
           </View>
         ) : (
           <FlatList
@@ -42,7 +49,7 @@ export default function FavoritesScreen() {
                     <Text style={styles.readMore}>Tap to read</Text>
                   </View>
                   <Pressable onPress={() => toggleFavorite(item)} style={styles.heartBtn}>
-                    <MaterialCommunityIcons name="heart" size={24} color={colors.accent} />
+                    <MaterialCommunityIcons name="heart" size={24} color={palette.primary} />
                   </Pressable>
                 </Pressable>
               </Animated.View>
@@ -54,25 +61,43 @@ export default function FavoritesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  safe: { flex: 1 },
-  header: { padding: spacing.lg, paddingBottom: spacing.md },
-  title: { fontFamily: fonts.heading, fontSize: fontSize.h2, color: colors.text },
-  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
-  emptyText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
-  list: { padding: spacing.lg, gap: spacing.md },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.03)',
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
-  },
-  cardInfo: { flex: 1 },
-  verseId: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.h4, color: colors.text, marginBottom: 4 },
-  readMore: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textSoft },
-  heartBtn: { padding: spacing.sm },
-});
+const createStyles = (palette: ThemePalette) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: palette.surface },
+    safe: { flex: 1 },
+    header: { padding: spacing.lg, paddingBottom: spacing.md },
+    title: {
+      fontFamily: fonts.bodySemiBold,
+      fontSize: fontSize.heading,
+      color: palette.onSurface,
+    },
+    emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
+    emptyText: {
+      fontFamily: fonts.body,
+      fontSize: fontSize.body,
+      color: palette.onSurfaceMuted,
+    },
+    list: { padding: spacing.lg, gap: spacing.md },
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: palette.surfaceContainer,
+      borderRadius: radius.xl,
+      padding: spacing.xl,
+      borderWidth: 1,
+      borderColor: palette.outline,
+    },
+    cardInfo: { flex: 1 },
+    verseId: {
+      fontFamily: fonts.bodySemiBold,
+      fontSize: fontSize.bodyLarge,
+      color: palette.onSurface,
+      marginBottom: 4,
+    },
+    readMore: {
+      fontFamily: fonts.body,
+      fontSize: fontSize.small,
+      color: palette.onSurfaceVariant,
+    },
+    heartBtn: { padding: spacing.sm },
+  });

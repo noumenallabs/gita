@@ -1,11 +1,13 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 
 export function SacredBackground() {
+  const { palette } = useTheme();
+
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {/* Top-right glow */}
+      {/* Top-right ambient glow — kept subtle in Light and Sepia modes */}
       <View
         style={[
           styles.glow,
@@ -15,12 +17,12 @@ export function SacredBackground() {
             width: 300,
             height: 300,
             borderRadius: 150,
-            backgroundColor: colors.accent,
-            opacity: 0.06,
+            backgroundColor: palette.primary,
+            opacity: palette.glowTopOpacity,
           },
         ]}
       />
-      {/* Bottom-left glow */}
+      {/* Bottom-left ambient glow */}
       <View
         style={[
           styles.glow,
@@ -30,8 +32,8 @@ export function SacredBackground() {
             width: 250,
             height: 250,
             borderRadius: 125,
-            backgroundColor: colors.accent,
-            opacity: 0.03,
+            backgroundColor: palette.primary,
+            opacity: palette.glowBottomOpacity,
           },
         ]}
       />
@@ -39,21 +41,24 @@ export function SacredBackground() {
   );
 }
 
-export function OrnamentalDivider({ color = colors.textMuted }: { color?: string }) {
+export function OrnamentalDivider({ color }: { color?: string }) {
+  const { palette } = useTheme();
+  const dividerColor = color ?? palette.onSurfaceMuted;
+
   return (
     <View style={styles.dividerContainer}>
-      <View style={[styles.dividerLine, { backgroundColor: color }]} />
+      <View style={[styles.dividerLine, { backgroundColor: dividerColor }]} />
       <View
         style={{
           width: 12,
           height: 12,
-          backgroundColor: color,
+          backgroundColor: dividerColor,
           opacity: 0.3,
           borderRadius: 6,
           transform: [{ rotate: '45deg' }],
         }}
       />
-      <View style={[styles.dividerLine, { backgroundColor: color }]} />
+      <View style={[styles.dividerLine, { backgroundColor: dividerColor }]} />
     </View>
   );
 }
