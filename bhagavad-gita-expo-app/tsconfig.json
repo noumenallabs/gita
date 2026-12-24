@@ -9,12 +9,10 @@
       "@utils/*": ["./src/utils/*"],
       "@types/*": ["./src/types/*"],
       "@constants/*": ["./src/constants/*"],
-      "@data/*": ["./src/data/*"],
-      "@tw": ["./src/tw/index.tsx"],
-      "@tw/*": ["./src/tw/*"]
+      "@data/*": ["./src/data/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"],
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
   "exclude": [
     "node_modules",
     ".expo",

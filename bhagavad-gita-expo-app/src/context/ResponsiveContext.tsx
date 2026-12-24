@@ -1,9 +1,12 @@
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import { Dimensions, ScaledSize } from 'react-native';
+import { Dimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   getDeviceType,
   getResponsiveProps,
+  getFontSize,
+  getSpacing,
+  getTouchTargetSize,
   DeviceTypeValue,
   isTablet,
   isLargeScreen,
@@ -12,17 +15,130 @@ import {
 import {
   FontSizePreference,
   FontSizePreferenceValue,
+  HighContrastColors,
   isScreenReaderEnabled,
   isReduceMotionEnabled,
 } from '../utils/accessibility';
-import {
-  Theme,
-  LightTheme,
-  DarkTheme,
-  HighContrastLightTheme,
-  HighContrastDarkTheme,
-  createTheme,
-} from '../constants/theme';
+import { colors as themeColors, spacing as themeSpacing, radius as themeRadius } from '../theme/colors';
+import { fontSize as themeFontSize } from '../theme/typography';
+
+const buildScale = (base: string, soft: string, border: string) => ({
+  50: soft,
+  100: soft,
+  200: border,
+  300: border,
+  400: base,
+  500: base,
+  600: base,
+  700: base,
+  800: base,
+  900: base,
+});
+
+const BaseColors = {
+  primary: buildScale(themeColors.accent, themeColors.accentSoft, themeColors.accentBorder),
+  amber: buildScale(themeColors.accent, themeColors.accentSoft, themeColors.accentBorder),
+  red: buildScale(themeColors.red, themeColors.redSoft, themeColors.border),
+  gray: {
+    50: themeColors.bg,
+    100: themeColors.card,
+    200: themeColors.cardHover,
+    300: themeColors.border,
+    400: themeColors.textMuted,
+    500: themeColors.textMuted,
+    600: themeColors.textSoft,
+    700: themeColors.textSoft,
+    800: themeColors.text,
+    900: themeColors.text,
+  },
+};
+
+const BaseGradients = {
+  primary: [themeColors.accent, themeColors.border] as const,
+  secondary: [themeColors.accent, themeColors.cardHover] as const,
+  amber: [themeColors.accent, themeColors.border] as const,
+  sunset: [themeColors.accent, themeColors.border] as const,
+};
+
+const BaseTypography = {
+  h1: { fontSize: getFontSize(themeFontSize.title), fontWeight: '700' as const, lineHeight: getFontSize(36) },
+  h2: { fontSize: getFontSize(themeFontSize.heading), fontWeight: '600' as const, lineHeight: getFontSize(32) },
+  h3: { fontSize: getFontSize(themeFontSize.sanskrit), fontWeight: '600' as const, lineHeight: getFontSize(28) },
+  h4: { fontSize: getFontSize(themeFontSize.verse), fontWeight: '600' as const, lineHeight: getFontSize(24) },
+  h5: { fontSize: getFontSize(themeFontSize.bodyLarge), fontWeight: '600' as const, lineHeight: getFontSize(22) },
+  h6: { fontSize: getFontSize(themeFontSize.body), fontWeight: '600' as const, lineHeight: getFontSize(20) },
+  body1: { fontSize: getFontSize(themeFontSize.bodyLarge), fontWeight: '400' as const, lineHeight: getFontSize(26), letterSpacing: 0.1 },
+  body2: { fontSize: getFontSize(themeFontSize.body), fontWeight: '400' as const, lineHeight: getFontSize(22), letterSpacing: 0.1 },
+  sanskrit: { fontSize: getFontSize(themeFontSize.sanskrit), fontWeight: '500' as const, lineHeight: getFontSize(30), letterSpacing: 0.3 },
+  transliteration: { fontSize: getFontSize(themeFontSize.bodyLarge), fontWeight: '400' as const, lineHeight: getFontSize(25), fontStyle: 'italic' as const, letterSpacing: 0.2 },
+  caption: { fontSize: getFontSize(themeFontSize.small), fontWeight: '400' as const, lineHeight: getFontSize(16) },
+  button: { fontSize: getFontSize(themeFontSize.bodyLarge), fontWeight: '600' as const, lineHeight: getFontSize(20) },
+  label: { fontSize: getFontSize(themeFontSize.body), fontWeight: '500' as const, lineHeight: getFontSize(18) },
+};
+
+const BaseSpacing = {
+  xs: getSpacing(themeSpacing.xs),
+  sm: getSpacing(themeSpacing.sm),
+  md: getSpacing(themeSpacing.lg),
+  lg: getSpacing(themeSpacing.xxl),
+  xl: getSpacing(themeSpacing.xxxl),
+  xxl: getSpacing(themeSpacing.hero),
+};
+
+const BaseBorderRadius = {
+  xs: themeRadius.sm,
+  sm: themeRadius.md,
+  md: themeRadius.lg,
+  lg: themeRadius.xl,
+  xl: themeRadius['2xl'],
+  full: themeRadius.full,
+};
+
+const BaseShadows = {
+  sm: { shadowColor: themeColors.bgDeep, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.3, shadowRadius: 3, elevation: 2 },
+  md: { shadowColor: themeColors.bgDeep, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.4, shadowRadius: 6, elevation: 4 },
+  lg: { shadowColor: themeColors.bgDeep, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.5, shadowRadius: 12, elevation: 8 },
+  xl: { shadowColor: themeColors.bgDeep, shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.6, shadowRadius: 24, elevation: 16 },
+};
+
+const BaseTouchTargets = {
+  small: getTouchTargetSize(32),
+  medium: getTouchTargetSize(40),
+  large: getTouchTargetSize(48),
+  xlarge: getTouchTargetSize(56),
+};
+
+export interface Theme {
+  colors: typeof BaseColors;
+  gradients: typeof BaseGradients;
+  typography: typeof BaseTypography;
+  spacing: typeof BaseSpacing;
+  borderRadius: typeof BaseBorderRadius;
+  shadows: typeof BaseShadows;
+  touchTargets: typeof BaseTouchTargets;
+  isDark: boolean;
+  isHighContrast: boolean;
+  fontSizePreference: FontSizePreferenceValue;
+}
+
+const createTheme = (
+  isDark: boolean = true,
+  isHighContrast: boolean = false,
+  fontSizePreference: FontSizePreferenceValue = FontSizePreference.MEDIUM
+): Theme => ({
+  colors: isHighContrast
+    ? ({ ...BaseColors, ...HighContrastColors } as unknown as typeof BaseColors)
+    : BaseColors,
+  gradients: BaseGradients,
+  typography: BaseTypography,
+  spacing: BaseSpacing,
+  borderRadius: BaseBorderRadius,
+  shadows: BaseShadows,
+  touchTargets: BaseTouchTargets,
+  isDark,
+  isHighContrast,
+  fontSizePreference,
+});
 
 // Storage keys
 const STORAGE_KEYS = {
@@ -128,16 +244,7 @@ const createCurrentTheme = (
   const isDarkMode =
     themeMode === ThemeMode.DARK || (themeMode === ThemeMode.SYSTEM && systemTheme === 'dark');
 
-  let theme: Theme;
-
-  if (isHighContrast) {
-    theme = isDarkMode ? HighContrastDarkTheme : HighContrastLightTheme;
-  } else {
-    theme = isDarkMode ? DarkTheme : LightTheme;
-  }
-
-  // Update theme with font size preference
-  theme = createTheme(isDarkMode, isHighContrast, fontSizePreference);
+  const theme = createTheme(isDarkMode, isHighContrast, fontSizePreference);
 
   return { theme, isDarkMode };
 };
@@ -204,7 +311,7 @@ const responsiveReducer = (state: ResponsiveState, action: ResponsiveAction): Re
     }
 
     case ResponsiveActionType.SET_HIGH_CONTRAST: {
-      const { theme, isDarkMode } = createCurrentTheme(
+      const { theme } = createCurrentTheme(
         state.themeMode,
         action.payload,
         state.fontSizePreference

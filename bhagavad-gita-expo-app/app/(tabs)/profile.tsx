@@ -3,13 +3,16 @@ import { View, Text, ScrollView, Pressable, Modal, StyleSheet } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
 import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 
-const SETTINGS = [
+const SETTINGS: Array<{
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  title: string;
+  value: string;
+}> = [
   { icon: 'moon-waning-crescent', title: 'Appearance', value: 'Dark' },
   { icon: 'bell-outline', title: 'Notifications', value: 'On' },
   { icon: 'earth', title: 'Language', value: 'English' },
@@ -49,7 +52,7 @@ export default function ProfileScreen() {
             <View style={styles.settingsList}>
               {SETTINGS.map((s) => (
                 <Pressable key={s.title} style={styles.settingRow}>
-                  <MaterialCommunityIcons name={s.icon as any} size={20} color={colors.textMuted} />
+                  <MaterialCommunityIcons name={s.icon} size={20} color={colors.textMuted} />
                   <Text style={styles.settingTitle}>{s.title}</Text>
                   <View style={styles.settingRight}>
                     {s.value ? <Text style={styles.settingValue}>{s.value}</Text> : null}
@@ -97,30 +100,30 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   safe: { flex: 1 },
   scroll: { flex: 1 },
-  scrollContent: { paddingTop: spacing.lg, paddingBottom: 100 },
-  screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text, paddingHorizontal: spacing.lg, marginBottom: 20 },
-  userCard: { flexDirection: 'row', alignItems: 'center', padding: spacing.xl, gap: 14 },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  scrollContent: { paddingTop: spacing.lg, paddingBottom: spacing.tabBarClearance },
+  screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text, paddingHorizontal: spacing.lg, marginBottom: spacing.xl },
+  userCard: { flexDirection: 'row', alignItems: 'center', padding: spacing.xl, gap: spacing.md },
+  avatar: { width: 48, height: 48, borderRadius: radius.full, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   userInfo: { flex: 1 },
   userName: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text },
-  userEmail: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted, marginTop: 1 },
-  sectionTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text, paddingHorizontal: spacing.lg, marginTop: 28, marginBottom: 14 },
-  settingsList: { paddingHorizontal: spacing.lg, gap: 8 },
-  settingRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: 14, gap: 12 },
+  userEmail: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted, marginTop: spacing.xxs },
+  sectionTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.text, paddingHorizontal: spacing.lg, marginTop: spacing.xxl, marginBottom: spacing.md },
+  settingsList: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  settingRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.md },
   settingTitle: { flex: 1, fontFamily: fonts.body, fontSize: fontSize.body, color: colors.text },
-  settingRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  settingRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   settingValue: { fontFamily: fonts.body, fontSize: fontSize.small, color: colors.textMuted },
-  authSection: { paddingHorizontal: spacing.lg, marginTop: 32 },
-  signInBtn: { backgroundColor: colors.accent, borderRadius: radius.xl, paddingVertical: 16, alignItems: 'center' },
-  signInText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: '#fff' },
-  signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.redSoft, borderRadius: radius.xl, paddingVertical: 16, gap: 8 },
+  authSection: { paddingHorizontal: spacing.lg, marginTop: spacing.xxxl },
+  signInBtn: { backgroundColor: colors.accent, borderRadius: radius.xl, paddingVertical: spacing.lg, alignItems: 'center' },
+  signInText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.white },
+  signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.redSoft, borderRadius: radius.xl, paddingVertical: spacing.lg, gap: spacing.sm },
   signOutText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.red },
-  modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  modalContent: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 24, width: '100%' },
-  modalTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text, textAlign: 'center', marginBottom: 6 },
-  modalSubtitle: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted, textAlign: 'center', marginBottom: 24 },
-  primaryBtn: { backgroundColor: colors.accent, borderRadius: radius.xl, paddingVertical: 16, alignItems: 'center', marginBottom: 12 },
-  primaryBtnText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: '#fff' },
-  cancelBtn: { alignItems: 'center', paddingVertical: 12 },
+  modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center', padding: spacing.xxxl },
+  modalContent: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius['3xl'], padding: spacing.xxl, width: '100%' },
+  modalTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text, textAlign: 'center', marginBottom: spacing.xs },
+  modalSubtitle: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted, textAlign: 'center', marginBottom: spacing.xxl },
+  primaryBtn: { backgroundColor: colors.accent, borderRadius: radius.xl, paddingVertical: spacing.lg, alignItems: 'center', marginBottom: spacing.md },
+  primaryBtnText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.body, color: colors.white },
+  cancelBtn: { alignItems: 'center', paddingVertical: spacing.md },
   cancelText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
 });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ViewStyle, TextStyle } from 'react-native';
-import { Colors } from '../../constants/theme';
+import { colors } from '../../theme/colors';
 
 export interface BadgeProps {
   children: React.ReactNode;
@@ -31,35 +31,35 @@ export const Badge: React.FC<BadgeProps> = ({
       case 'primary':
         return {
           ...baseStyle,
-          backgroundColor: Colors.primary[500],
+          backgroundColor: colors.accent,
         };
       case 'secondary':
         return {
           ...baseStyle,
-          backgroundColor: Colors.primary[50],
+          backgroundColor: colors.accentSoft,
           borderWidth: 1,
-          borderColor: Colors.primary[200],
+          borderColor: colors.accentBorder,
         };
       case 'success':
         return {
           ...baseStyle,
-          backgroundColor: '#10b981',
+          backgroundColor: colors.green,
         };
       case 'warning':
         return {
           ...baseStyle,
-          backgroundColor: Colors.amber[500],
+          backgroundColor: colors.accent,
         };
       case 'error':
         return {
           ...baseStyle,
-          backgroundColor: '#ef4444',
+          backgroundColor: colors.red,
         };
       case 'default':
       default:
         return {
           ...baseStyle,
-          backgroundColor: Colors.gray[100],
+          backgroundColor: colors.card,
         };
     }
   };
@@ -74,33 +74,33 @@ export const Badge: React.FC<BadgeProps> = ({
       case 'primary':
         return {
           ...baseTextStyle,
-          color: '#ffffff',
+          color: colors.white,
         };
       case 'secondary':
         return {
           ...baseTextStyle,
-          color: Colors.primary[700],
+          color: colors.accent,
         };
       case 'success':
         return {
           ...baseTextStyle,
-          color: '#ffffff',
+          color: colors.white,
         };
       case 'warning':
         return {
           ...baseTextStyle,
-          color: '#ffffff',
+          color: colors.white,
         };
       case 'error':
         return {
           ...baseTextStyle,
-          color: '#ffffff',
+          color: colors.white,
         };
       case 'default':
       default:
         return {
           ...baseTextStyle,
-          color: Colors.gray[700],
+          color: colors.text,
         };
     }
   };

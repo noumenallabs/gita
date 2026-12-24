@@ -68,14 +68,14 @@ function TabItem({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     marginBottom: spacing.lg,
   },
   tab: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.glassSurface,
   },
   tabActive: {
     backgroundColor: colors.accentSoft,

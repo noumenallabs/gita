@@ -96,8 +96,8 @@ export default function VerseDetailScreen() {
                         </Text>
                       ) : (
                         verseData.commentaries?.map((c, i) => (
-                          <View key={c.authorKey + i} style={{ marginBottom: 24 }}>
-                            <Text style={{ fontFamily: fonts.bodySemiBold, color: colors.accent, marginBottom: 8, fontSize: fontSize.body }}>
+                          <View key={c.authorKey + i} style={styles.commentaryItem}>
+                            <Text style={styles.commentaryAuthor}>
                               {c.displayName}
                             </Text>
                             <Text style={styles.translationText}>
@@ -167,30 +167,30 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingTop: spacing.lg,
-    paddingBottom: 40,
+    paddingBottom: spacing.section,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
-    marginBottom: 20,
+    marginBottom: spacing.xl,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.glassSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerBadge: {
-    marginLeft: 12,
+    marginLeft: spacing.md,
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(92,184,150,0.12)',
+    borderColor: colors.accentBorder,
     borderRadius: radius.full,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
   },
   headerBadgeText: {
     fontFamily: fonts.bodySemiBold,
@@ -201,12 +201,12 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 6,
+    gap: spacing.xs,
   },
   loadingWrap: {
     padding: spacing.xxxl,
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.sm,
   },
   loadingText: {
     fontFamily: fonts.body,
@@ -218,12 +218,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sanskrit: {
-    fontFamily: 'serif',
+    fontFamily: fonts.sanskrit,
     fontSize: fontSize.sanskrit,
     color: colors.text,
     lineHeight: fontSize.sanskrit * lh.sanskrit,
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   transliteration: {
     fontFamily: fonts.body,
@@ -235,10 +235,19 @@ const styles = StyleSheet.create({
   },
   translationSection: {
     paddingHorizontal: spacing.lg,
-    marginTop: 20,
+    marginTop: spacing.xl,
   },
   translationContent: {
     padding: spacing.xl,
+  },
+  commentaryItem: {
+    marginBottom: spacing.xxl,
+  },
+  commentaryAuthor: {
+    fontFamily: fonts.bodySemiBold,
+    color: colors.accent,
+    marginBottom: spacing.sm,
+    fontSize: fontSize.body,
   },
   translationText: {
     fontFamily: fonts.body,
@@ -250,20 +259,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingHorizontal: spacing.xxl,
-    marginTop: 24,
-    marginBottom: 8,
+    marginTop: spacing.xxl,
+    marginBottom: spacing.sm,
   },
   verseNav: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    marginTop: 16,
+    marginTop: spacing.lg,
   },
   navBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 8,
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
   },
   navBtnText: {
     fontFamily: fonts.body,
