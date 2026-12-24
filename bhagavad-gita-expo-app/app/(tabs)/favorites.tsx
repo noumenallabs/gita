@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
+import React, { useCallback } from 'react';
+import { View, Text, StyleSheet, FlatList, Pressable, ListRenderItem } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -9,9 +9,37 @@ import { colors, spacing, radius } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
 import { useFavorites } from '../../src/hooks/useFavorites';
 
+const MAX_STAGGER_ITEMS = 8;
+
+const keyExtractor = (item: string) => item;
+
 export default function FavoritesScreen() {
   const { favorites, toggleFavorite } = useFavorites();
   const router = useRouter();
+
+  const renderItem = useCallback<ListRenderItem<string>>(
+    ({ item, index }) => (
+      <Animated.View
+        entering={
+          index < MAX_STAGGER_ITEMS ? FadeInDown.delay(index * 50).duration(400) : undefined
+        }
+      >
+        <Pressable
+          style={styles.card}
+          onPress={() => router.push(`/verse/${item.replace('.', '-')}`)}
+        >
+          <View style={styles.cardInfo}>
+            <Text style={styles.verseId}>Verse {item}</Text>
+            <Text style={styles.readMore}>Tap to read</Text>
+          </View>
+          <Pressable onPress={() => toggleFavorite(item)} style={styles.heartBtn}>
+            <MaterialCommunityIcons name="heart" size={24} color={colors.accent} />
+          </Pressable>
+        </Pressable>
+      </Animated.View>
+    ),
+    [router, toggleFavorite]
+  );
 
   return (
     <View style={styles.screen}>
@@ -29,24 +57,9 @@ export default function FavoritesScreen() {
         ) : (
           <FlatList
             data={favorites}
-            keyExtractor={(item) => item}
+            keyExtractor={keyExtractor}
             contentContainerStyle={styles.list}
-            renderItem={({ item, index }) => (
-              <Animated.View entering={FadeInDown.delay(index * 50).duration(400)}>
-                <Pressable
-                  style={styles.card}
-                  onPress={() => router.push(`/verse/${item.replace('.', '-')}`)}
-                >
-                  <View style={styles.cardInfo}>
-                    <Text style={styles.verseId}>Verse {item}</Text>
-                    <Text style={styles.readMore}>Tap to read</Text>
-                  </View>
-                  <Pressable onPress={() => toggleFavorite(item)} style={styles.heartBtn}>
-                    <MaterialCommunityIcons name="heart" size={24} color={colors.accent} />
-                  </Pressable>
-                </Pressable>
-              </Animated.View>
-            )}
+            renderItem={renderItem}
           />
         )}
       </SafeAreaView>
