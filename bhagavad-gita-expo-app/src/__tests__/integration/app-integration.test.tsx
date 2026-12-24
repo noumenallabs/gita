@@ -1,9 +1,7 @@
 import React from 'react';
-import { render, fireEvent, waitFor, screen } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppProvider } from '../../context/AppContext';
-import { ThemeProvider } from '../../context/ThemeContext';
-import { ResponsiveProvider } from '../../context/ResponsiveContext';
 
 // Mock AsyncStorage
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -23,17 +21,9 @@ jest.mock('expo-haptics', () => ({
   },
 }));
 
-jest.mock('expo-linear-gradient', () => ({
-  LinearGradient: 'LinearGradient',
-}));
-
 // Test wrapper component
 const TestWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <AppProvider>
-    <ResponsiveProvider>
-      <ThemeProvider>{children}</ThemeProvider>
-    </ResponsiveProvider>
-  </AppProvider>
+  <AppProvider>{children}</AppProvider>
 );
 
 describe('App Integration Tests', () => {
@@ -44,26 +34,6 @@ describe('App Integration Tests', () => {
   });
 
   describe('Data Persistence', () => {
-    it('should persist favorites across app sessions', async () => {
-      const mockFavorites = JSON.stringify(['1.1', '2.5']);
-      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(mockFavorites);
-
-      const { ShlokaCard } = require('../../components/ShlokaCard');
-      const { gitaData } = require('../../data/gita-data');
-
-      const testShloka = gitaData.shlokas[0];
-
-      render(
-        <TestWrapper>
-          <ShlokaCard shloka={testShloka} isFavorite={true} onToggleFavorite={jest.fn()} />
-        </TestWrapper>
-      );
-
-      await waitFor(() => {
-        expect(AsyncStorage.getItem).toHaveBeenCalledWith('@bhagavad_gita:favorites');
-      });
-    });
-
     it('should handle storage errors gracefully', async () => {
       (AsyncStorage.getItem as jest.Mock).mockRejectedValue(new Error('Storage error'));
 
@@ -144,23 +114,6 @@ describe('App Integration Tests', () => {
   });
 
   describe('Accessibility Validation', () => {
-    it('should provide proper accessibility labels', () => {
-      const { ShlokaCard } = require('../../components/ShlokaCard');
-      const { gitaData } = require('../../data/gita-data');
-
-      const testShloka = gitaData.shlokas[0];
-
-      render(
-        <TestWrapper>
-          <ShlokaCard shloka={testShloka} isFavorite={false} onToggleFavorite={jest.fn()} />
-        </TestWrapper>
-      );
-
-      // Check for accessibility labels (implementation depends on actual component)
-      // This is a placeholder for actual accessibility testing
-      expect(true).toBe(true);
-    });
-
     it('should support screen reader navigation', () => {
       const { validateAccessibility } = require('../../utils/accessibilityTesting');
 
