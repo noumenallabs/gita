@@ -19,7 +19,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ focused, color, size }) => (
+          tabBarIcon: ({ focused, color }) => (
             <MaterialCommunityIcons
               name={focused ? 'home' : 'home-outline'}
               size={22}
@@ -32,7 +32,7 @@ export default function TabLayout() {
         name="chapters"
         options={{
           title: 'Chapters',
-          tabBarIcon: ({ focused, color, size }) => (
+          tabBarIcon: ({ focused, color }) => (
             <MaterialCommunityIcons
               name={focused ? 'book-open' : 'book-open-outline'}
               size={22}
@@ -45,7 +45,7 @@ export default function TabLayout() {
         name="favorites"
         options={{
           title: 'Favorites',
-          tabBarIcon: ({ focused, color, size }) => (
+          tabBarIcon: ({ focused, color }) => (
             <MaterialCommunityIcons
               name={focused ? 'heart' : 'heart-outline'}
               size={22}
@@ -58,7 +58,7 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ focused, color, size }) => (
+          tabBarIcon: ({ focused, color }) => (
             <MaterialCommunityIcons
               name={focused ? 'account' : 'account-outline'}
               size={22}

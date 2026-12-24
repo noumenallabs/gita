@@ -6,7 +6,6 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { colors, radius, spacing } from '../../src/theme/colors';
 import { fonts, fontSize } from '../../src/theme/typography';
-import { cardStyle } from '../../src/theme/cardStyles';
 import { SacredBackground } from '../../src/components/SacredBackground';
 import { useChapters } from '../../src/hooks/useGitaData';
 
@@ -16,7 +15,6 @@ export default function ChaptersScreen() {
 
   const totalChapters = 18;
   const loadedCount = chapters?.length || 0;
-  const progressPercent = Math.round((loadedCount / totalChapters) * 100);
 
   return (
     <View style={styles.screen}>
@@ -74,7 +72,6 @@ const styles = StyleSheet.create({
   screenTitle: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.heading, color: colors.text },
   headerBadge: { backgroundColor: colors.accentSoft, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
   headerBadgeText: { fontFamily: fonts.bodySemiBold, fontSize: fontSize.small, color: colors.accent },
-  progressCard: { padding: spacing.xl },
   loadingWrap: { padding: spacing.xxxl, alignItems: 'center' },
   loadingText: { fontFamily: fonts.body, fontSize: fontSize.body, color: colors.textMuted },
   chapterList: { paddingHorizontal: spacing.lg, gap: 8 },
