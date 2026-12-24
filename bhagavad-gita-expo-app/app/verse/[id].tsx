@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -12,15 +12,37 @@ import { TranslationTabs } from '../../src/components/TranslationTabs';
 import { ActionButton } from '../../src/components/ActionButton';
 import { useVerse } from '../../src/hooks/useGitaData';
 import { useFavorites } from '../../src/hooks/useFavorites';
+import { useReadingProgress } from '../../src/hooks/useReadingProgress';
 
 export default function VerseDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('meaning');
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { recordVerse } = useReadingProgress();
+  const lastRecordedKeyRef = useRef<string | null>(null);
 
   const [chapter, verse] = (params.id || '2-47').split('-').map(Number);
   const { data: verseData, isLoading } = useVerse(chapter, verse);
+
+  useEffect(() => {
+    if (
+      !Number.isInteger(chapter) ||
+      !Number.isInteger(verse) ||
+      chapter < 1 ||
+      chapter > 18 ||
+      verse < 1
+    ) {
+      return;
+    }
+
+    const key = `${chapter}-${verse}`;
+    if (lastRecordedKeyRef.current === key) {
+      return;
+    }
+    lastRecordedKeyRef.current = key;
+    void recordVerse(chapter, verse);
+  }, [chapter, verse, recordVerse]);
 
   const isFav = verseData ? isFavorite(verseData.id) : false;
 
