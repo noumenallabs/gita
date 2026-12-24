@@ -8,6 +8,34 @@ import {
 import type { Chapter, Shloka } from '../types';
 import type { ApiSearchResult } from '../types/api';
 import { chapters as localChapters, shlokas as localShlokas } from '../data/gita-data';
+import { getDailyShloka } from '../utils/dailyShloka';
+
+export class OfflineDataUnavailableError extends Error {
+  readonly code: 'OFFLINE_VERSE_UNAVAILABLE' | 'OFFLINE_CHAPTER_UNAVAILABLE';
+  readonly chapter: number;
+  readonly verse?: number;
+
+  constructor(
+    code: 'OFFLINE_VERSE_UNAVAILABLE' | 'OFFLINE_CHAPTER_UNAVAILABLE',
+    chapter: number,
+    verse?: number
+  ) {
+    const message =
+      code === 'OFFLINE_VERSE_UNAVAILABLE'
+        ? `Verse ${chapter}.${verse} is not available offline.`
+        : `Chapter ${chapter} is not available offline.`;
+    super(message);
+    this.name = 'OfflineDataUnavailableError';
+    this.code = code;
+    this.chapter = chapter;
+    this.verse = verse;
+  }
+}
+
+interface FallbackEnvelope<T> {
+  value: T;
+  isOfflineFallback: boolean;
+}
 
 export interface ChapterWithVerses extends Omit<Chapter, 'verses'> {
   verses: Shloka[];
@@ -29,19 +57,31 @@ export const queryKeys = {
 };
 
 export function useChapters() {
-  return useQuery<Chapter[], Error>({
+  const query = useQuery<FallbackEnvelope<Chapter[]>, Error>({
     queryKey: queryKeys.chapters,
     queryFn: async () => {
       try {
         const chapters = await api.fetchChapters();
-        return chapters.map(apiChapterToChapter);
+        return {
+          value: chapters.map(apiChapterToChapter),
+          isOfflineFallback: false,
+        };
       } catch (e) {
         console.warn('API fetch failed, falling back to local data:', e);
-        return localChapters;
+        return {
+          value: localChapters,
+          isOfflineFallback: true,
+        };
       }
     },
     staleTime: 1000 * 60 * 60 * 24,
   });
+
+  return {
+    ...query,
+    data: query.data?.value,
+    isOfflineFallback: query.data?.isOfflineFallback ?? false,
+  };
 }
 
 export function useChapter(chapterNum: number) {
@@ -61,13 +101,22 @@ export function useChapter(chapterNum: number) {
         };
       } catch (e) {
         console.warn('API fetch failed, falling back to local data:', e);
-        const chapter = localChapters.find(c => c.number === chapterNum)!;
+        const chapter = localChapters.find(c => c.number === chapterNum);
+        if (!chapter) {
+          throw new OfflineDataUnavailableError('OFFLINE_CHAPTER_UNAVAILABLE', chapterNum);
+        }
         const verses = localShlokas.filter(s => s.chapter === chapterNum);
         return { ...chapter, verses, verseCount: verses.length };
       }
     },
+    retry: (failureCount, error) => {
+      if (error instanceof OfflineDataUnavailableError) {
+        return false;
+      }
+      return failureCount < 2;
+    },
     staleTime: 1000 * 60 * 60,
-    enabled: chapterNum >= 1 && chapterNum <= 18,
+    enabled: Number.isFinite(chapterNum) && chapterNum >= 1 && chapterNum <= 18,
   });
 }
 
@@ -100,43 +149,85 @@ export function useChapterVerses(chapterNum: number) {
 }
 
 export function useVerse(chapterNum: number, verseNum: number) {
-  return useQuery<Shloka, Error>({
+  const query = useQuery<FallbackEnvelope<Shloka>, Error>({
     queryKey: queryKeys.verse(chapterNum, verseNum),
     queryFn: async () => {
       try {
         const verse = await api.fetchVerse(chapterNum, verseNum);
-        return apiVerseToShloka(verse);
+        return {
+          value: apiVerseToShloka(verse),
+          isOfflineFallback: false,
+        };
       } catch (e) {
         console.warn('API fetch failed, falling back to local data:', e);
-        return localShlokas.find(s => s.chapter === chapterNum && s.verse === verseNum)!;
+        const localVerse = localShlokas.find(
+          s => s.chapter === chapterNum && s.verse === verseNum
+        );
+        if (!localVerse) {
+          throw new OfflineDataUnavailableError('OFFLINE_VERSE_UNAVAILABLE', chapterNum, verseNum);
+        }
+        return {
+          value: localVerse,
+          isOfflineFallback: true,
+        };
       }
     },
+    retry: (failureCount, error) => {
+      if (error instanceof OfflineDataUnavailableError) {
+        return false;
+      }
+      return failureCount < 2;
+    },
     staleTime: 1000 * 60 * 60,
-    enabled: chapterNum >= 1 && chapterNum <= 18 && verseNum >= 1,
+    enabled:
+      Number.isFinite(chapterNum) &&
+      chapterNum >= 1 &&
+      chapterNum <= 18 &&
+      Number.isFinite(verseNum) &&
+      verseNum >= 1,
   });
+
+  return {
+    ...query,
+    data: query.data?.value,
+    isOfflineFallback: query.data?.isOfflineFallback ?? false,
+  };
 }
 
 export function useDailyVerse() {
-  return useQuery({
+  const query = useQuery<FallbackEnvelope<{ date: string; verse: Shloka }>, Error>({
     queryKey: queryKeys.dailyVerse,
     queryFn: async () => {
       try {
         const data = await api.fetchDailyVerse();
         return {
-          date: data.date,
-          verse: apiVerseToShloka(data.verse),
+          value: {
+            date: data.date,
+            verse: apiVerseToShloka(data.verse),
+          },
+          isOfflineFallback: false,
         };
       } catch (e) {
         console.warn('API fetch failed, falling back to local data:', e);
+        const today = new Date();
         return {
-          date: new Date().toISOString().split('T')[0],
-          verse: localShlokas[0],
+          value: {
+            date: today.toISOString().split('T')[0],
+            verse: getDailyShloka(localShlokas, today),
+          },
+          isOfflineFallback: true,
         };
       }
     },
     staleTime: 1000 * 60 * 60,
     refetchInterval: 1000 * 60 * 60,
   });
+
+  return {
+    ...query,
+    data: query.data?.value,
+    isOfflineFallback: query.data?.isOfflineFallback ?? false,
+  };
 }
 
 export function useRandomVerse() {

@@ -4,6 +4,8 @@ export { ChapterCard, type ChapterCardProps } from './ChapterCard';
 export { DesignedLoadingIndicator } from './DesignedLoadingIndicator';
 export { AccessibilitySettings, type AccessibilitySettingsProps } from './AccessibilitySettings';
 export { ErrorBoundary } from './ErrorBoundary';
+export { ErrorStateCard, type ErrorStateCardProps } from './ErrorStateCard';
+export { OfflineBanner, type OfflineBannerProps } from './OfflineBanner';
 export {
   Skeleton,
   SkeletonLine,
