@@ -1,5 +1,7 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { colors } from '../theme/colors';
+import { TactilePressable } from './TactilePressable';
 
 interface Props {
   children: React.ReactNode;
@@ -43,9 +45,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
           <Text style={styles.message}>
             {this.state.error?.message ?? 'An unexpected error occurred'}
           </Text>
-          <Pressable style={styles.button} onPress={this.handleRetry}>
+          <TactilePressable
+            style={styles.button}
+            hoverColor={colors.accentMedium}
+            hoverStyle={{ opacity: 0.92 }}
+            onPress={this.handleRetry}
+          >
             <Text style={styles.buttonText}>Try Again</Text>
-          </Pressable>
+          </TactilePressable>
         </View>
       );
     }
